@@ -27,12 +27,29 @@ This specification defines:
 
 ## 2. Ready
 
-A pipeline is either **loading** or **loaded**. It is loaded when it
-is able to match intents against what is registered with it: its
-models, indexes and any other state it needs to answer a `match`
-(OVOS-PIPELINE-1 §4) call are in place. It does not stop being loaded
-because more intents are registered later; it keeps serving what it
-had and gains the new intents when it has absorbed them.
+A pipeline plugin (OVOS-PIPELINE-1 §3) is in one of two states,
+**loading** or **loaded**:
+
+- it is **loaded** when it can answer a `match` call (OVOS-PIPELINE-1
+  §4) against every registration it has received: its models, its
+  indexes and any other state it needs are in place;
+- it is **loading** when it cannot answer a `match` call yet, or when
+  it holds registrations that it received and has not absorbed.
+
+A pipeline plugin **MUST** make its state available to the
+orchestrator that hosts it, and the state it gives **MUST** be true
+at the time it gives it. The orchestrator reads the state from the
+plugin. It **MUST NOT** derive the state from elapsed time, from the
+absence of an error or from any other indirect sign. How the plugin
+gives its state to its host is part of the interface between them,
+which this specification does not fix.
+
+The state has one use: the readiness conditions below. It places no
+limit on `match`. Before the orchestrator is ready, the gate of §3
+keeps every `match` call away from the plugin. After the orchestrator
+is ready, a plugin that is loading because it absorbs later
+registrations answers `match` from the registrations it has absorbed,
+and gains the others when it has absorbed them.
 
 The orchestrator is **ready** when both of these conditions are true
 at the same time:
@@ -311,5 +328,5 @@ A conforming orchestrator:
   decline of §3 for every utterance that would enter the lifecycle;
 - resumes ordinary matching as soon as it is ready.
 
-A conforming pipeline does not answer a `match` call with partial
-state while it is loading.
+A conforming pipeline plugin gives its true state, loading or loaded,
+to the orchestrator that hosts it (§2).
