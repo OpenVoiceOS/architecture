@@ -193,13 +193,15 @@ deployment configuration, set for each participant. The
 bound of the orchestrator at or above the bound of each roster
 member, so that a roster member reaches its own bound first.
 
-When its bound expires, a participant **MUST** do the following:
+When its bound expires, a participant **MUST** do the following, and
+it **SHOULD** log each unit and each roster member that the expiry
+concerns, with the bound:
 
 - **Its own units.** A unit is one thing the participant loads
   itself: a pipeline plugin for the orchestrator, a skill for a skill
   loader. The participant treats each unit that has not finished
-  loading as failed to load. It stops waiting for the unit, names the
-  unit in `failed` (§4.2), and logs the unit and the bound. For the
+  loading as failed to load. It stops waiting for the unit and names
+  the unit in `failed` (§4.2). For the
   orchestrator, the plugin is then not loaded and condition 1 of §2
   is true for it. For a skill loader, the skill has failed to load
   (§2.1). A unit whose load finishes after the bound **MAY** be put
@@ -208,8 +210,8 @@ When its bound expires, a participant **MUST** do the following:
   member has not reported that it is ready. It does not assume that
   the member finished: only the member can state that. From the
   expiry of the bound the orchestrator answers the readiness query
-  with `reason: "timeout"` and names each such member in `pending`,
-  and it logs each one. It continues to query, and it becomes ready
+  with `reason: "timeout"` and names each such member in `pending`.
+  It continues to query, and it becomes ready
   when the last such member reports that it is ready.
 
 A participant that has no roster is therefore ready when its bound
@@ -498,8 +500,13 @@ defines it.
   finished or failed, and never report the state of another
   participant as its own (§4.2);
 - bound its initial load by a readiness bound, and at expiry treat
-  each unit that has not finished loading as failed to load, name it
-  in `failed` and log it (§2.3).
+  each unit that has not finished loading as failed to load, and
+  name it in `failed` (§2.3).
+
+### A **readiness participant** **SHOULD**:
+
+- log each unit it fails at its readiness bound, and each roster
+  member it still waits for at that time (§2.3).
 
 ### A **readiness participant** **MAY**:
 
