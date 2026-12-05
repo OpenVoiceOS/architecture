@@ -107,8 +107,8 @@ orchestrator learns the readiness of a roster member from the answers
 of that member to the readiness query, and from no other source. The
 orchestrator:
 
-- **MUST** send the query itself, and repeat it until every roster
-  member has reported that it is ready. A participant that finished
+- **MUST** send the query itself, and repeat it while it is not
+  ready. A participant that finished
   its load before the orchestrator started sent no Message the
   orchestrator received, and the query is how the orchestrator learns
   its state;
@@ -432,9 +432,8 @@ defines it.
 - be ready only when each pipeline plugin it loads is loaded or has
   failed to load, and each roster member reports that it is ready
   (§2);
-- send the readiness query, repeat it until every roster member
-  reports that it is ready, and use the most recent answer of each
-  member since its own start (§2.1);
+- send the readiness query, repeat it while it is not ready, and use
+  the most recent answer of each member since its own start (§2.1);
 - count no roster member as ready without an answer from that member
   (§2.1);
 - ignore an answer whose `component_id` is not on its roster when it
