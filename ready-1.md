@@ -119,7 +119,13 @@ orchestrator:
   not known. It does not mean that the member is ready, and it does
   not mean that the member is absent;
 - **MUST** ignore an answer whose `component_id` is not on its
-  roster when it evaluates condition 2.
+  roster when it evaluates condition 2. An answer counts for the
+  roster only when its `component_id` is on the roster. An answer
+  that a bridge relays from a participant of another deployment is
+  not a roster answer, whatever `component_id` it carries: the roster
+  names the participants of this deployment only. This specification
+  gives the orchestrator no means to tell such an answer apart (§7);
+  the layer-2 boundary keeps it off the local bus (OVOS-MSG-1 §3.4).
 
 The interval between queries is implementation-defined.
 
@@ -447,7 +453,8 @@ defines it.
 - count no roster member as ready without an answer from that member
   (§2.1);
 - ignore an answer whose `component_id` is not on its roster when it
-  evaluates its own readiness (§2.1);
+  evaluates its own readiness, and count no answer from a participant
+  of another deployment as a roster answer (§2.1);
 - stay ready, when it is ready, until its process stops (§2.2);
 - bound its initial load by a readiness bound, and at expiry treat
   each pipeline plugin that has not finished loading as failed to
@@ -555,6 +562,13 @@ defines it.
   `ovos.skills.list` (OVOS-INTENT-4 §10.3). The readiness query
   reports a participant, and names a skill only in `pending` or
   `failed`.
+- **Authentication of an answer.** This specification does not
+  authenticate a readiness answer. The bus is not an authorization
+  boundary (OVOS-MSG-1 §3.3), so any component on the bus can emit an
+  answer with any `component_id`. A deployment that admits components
+  it does not trust, or that joins another deployment through a
+  bridge, protects the readiness topics at its layer-2 boundary
+  (OVOS-MSG-1 §3.4).
 - **Liveness.** A component that is running and has not finished
   loading answers the query with `ready: false`. This specification
   defines no separate "is alive" query.
