@@ -77,36 +77,63 @@ for here.
 
 ## 3. Gating the utterance lifecycle
 
-Until the orchestrator is ready (§2), it **MUST NOT** run the pipeline
-loop (OVOS-PIPELINE-1 §6) for an incoming `ovos.utterance.handle`
-(§9.1) that would otherwise enter the lifecycle. A Message dropped for
-a malformed `session` carrier (OVOS-SESSION-1 §2.5) is dropped first,
-ready or not: it gets no response and no end marker. For every other
-utterance the orchestrator **MUST** instead:
+Until the orchestrator is ready (§2), it **MUST** decline each
+utterance that arrives on `ovos.utterance.handle` (OVOS-PIPELINE-1
+§9.1). A declined utterance enters the lifecycle and leaves it at
+once: it gets a lifecycle identifier and exactly one end marker, and
+nothing between them runs.
 
-1. request an instant sound on `ovos.audio.play_sound`
-   (OVOS-AUDIO-1 §4.2) when the deployment has an audio output; which
-   sound is deployment configuration. The orchestrator **MUST NOT**
-   emit `ovos.utterance.speak` for a decline: that topic carries the
-   response of a dispatched handler (OVOS-PIPELINE-1 §9.6), and no
-   handler was dispatched;
-2. set `error` to `"not_ready"` in the payload of the end marker of
-   step 3 (§3.1), so a listener can tell this decline apart from an
-   ordinary end of an utterance and knows why it happened;
-3. emit `ovos.utterance.handled` (§9.5) exactly once: the decline is
-   a terminal path like any other, so a caller does not wait on an
-   end marker that never arrives;
-4. produce none of the pipeline-loop side effects (§8's
-   handler-lifecycle trio, `ovos.intent.matched` / `.unmatched`): none
-   of them ran.
+For each such Message the orchestrator **MUST** do the following, in
+this order:
 
-The sound request of step 1 and the end marker of step 3 are derived
-from the entry-topic Message (OVOS-MSG-1 §5), so they carry its
-`context.session`.
+1. Apply the malformed-carrier rule of OVOS-SESSION-1 §2.5. A Message
+   dropped under that rule is dropped whether the orchestrator is
+   ready or not. It never enters the lifecycle, and it gets no sound
+   and no end marker.
+2. Stamp `context.utterance_id` (OVOS-PIPELINE-1 §9.1.1). From this
+   point the utterance has entered the lifecycle, and the orchestrator
+   owes it exactly one end marker (OVOS-PIPELINE-1 §9.5).
+3. Emit `ovos.utterance.handled` (OVOS-PIPELINE-1 §9.5) exactly once,
+   with `error` set to `"not_ready"` in its payload (§3.1).
 
-A deployment with no audio output gets no sound. There the `error` on the end marker is what a
-client has to go on; how it shows the user that the assistant is
-still starting is the client's choice.
+Between steps 2 and 3 the orchestrator **SHOULD** request an instant
+sound on `ovos.audio.play_sound` (OVOS-AUDIO-1 §4.2), so that the user
+of a voice client hears that the utterance was not served. Which sound
+it requests is deployment configuration.
+
+For a declined utterance the orchestrator **MUST NOT**:
+
+- run a transformer chain, compose the effective pipeline or call
+  `match` (OVOS-PIPELINE-1 §6.1);
+- emit `ovos.intent.matched`, `ovos.intent.unmatched`, a dispatch or
+  a handler-lifecycle Message (OVOS-PIPELINE-1 §7, §8, §9.2, §9.3):
+  none of these events occurred;
+- emit `ovos.utterance.speak`: that topic carries the response of a
+  dispatched handler (OVOS-PIPELINE-1 §9.6), and no handler was
+  dispatched;
+- change a field of the session. The Messages of the decline carry
+  the session of the entry-topic Message as it arrived;
+- keep the utterance to run it later. A client that wants the
+  utterance served sends it again.
+
+**Derivation.** The orchestrator **MUST** derive the sound request
+and the end marker from the entry-topic Message through `reply`
+(OVOS-MSG-1 §5.2), after the stamp of step 2. This is the same flip
+that the dispatch makes for an utterance the orchestrator serves
+(OVOS-PIPELINE-1 §7.1). The `destination` of each Message is
+therefore the component that emitted the utterance, and a bridge
+routes the decline to a remote participant as it routes every other
+answer (OVOS-BRIDGE-1 §4.2.3). The derivation also carries
+`context.session` and `context.utterance_id`, so a client matches the
+end marker with its utterance by `utterance_id` and adds no
+correlation field of its own.
+
+A deployment with no audio output gets no sound. There the `error` on
+the end marker is the only signal, and how a client shows the user
+that the assistant is still starting is the choice of the client.
+
+When the orchestrator becomes ready it **MUST** serve the next
+utterance through the full lifecycle of OVOS-PIPELINE-1 §6.
 
 ### 3.1 `error` on the end marker
 
