@@ -1522,7 +1522,9 @@ matched-and-handler-completed, matched-and-handler-errored,
 matched-and-handler-timed-out, declined-while-not-ready
 (OVOS-READY-1 §3).
 
-Broadcast. Payload **MAY** be empty.
+Broadcast. Payload **MAY** be empty. One payload field is defined,
+`error`, which is present only when the orchestrator declined the
+utterance because it was not ready (OVOS-READY-1 §3.1).
 
 A conformant orchestrator **MUST** emit exactly one
 `ovos.utterance.handled` per entry-topic Message (§9.1) that

@@ -8,8 +8,8 @@ requirement it places on the utterance lifecycle (OVOS-PIPELINE-1
 **MUST NOT** enter the pipeline loop at all.
 
 It builds on OVOS-PIPELINE-1 (the utterance lifecycle and pipeline
-plugin abstraction this spec gates), OVOS-MSG-1 (derivation and
-`context` keys), OVOS-SESSION-1 (the response language) and
+plugin abstraction this spec gates), OVOS-MSG-1 (the envelope and the
+derivations), OVOS-SESSION-1 (the response language) and
 OVOS-AUDIO-1 (the instant sound).
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
@@ -93,10 +93,9 @@ utterance the orchestrator **MUST** instead:
    utterance language resolved at intake (§3.2.7). An implementation
    with no localization for that language **MUST** play the error
    sound instead, never a dialog in some other language;
-2. carry the error identifier `ovos.ready.not_ready` in
-   `context.error` (§3.1) of the response step 1 sent and of the end
-   marker of step 3, so a listener on either can tell this decline
-   apart from an ordinary reply and knows why it happened;
+2. set `error` to `"not_ready"` in the payload of the end marker of
+   step 3 (§3.1), so a listener can tell this decline apart from an
+   ordinary end of an utterance and knows why it happened;
 3. emit `ovos.utterance.handled` (§9.5) exactly once: the decline is
    a terminal path like any other, so a caller does not wait on an
    end marker that never arrives;
@@ -114,19 +113,37 @@ from the entry-topic Message; otherwise the output layer would
 attribute the decline to that skill.
 
 An error sound reaches nobody in a deployment with no audio output
-(OVOS-PIPELINE-1 §9.6). There the `context.error` on the end marker is
-what a client has to go on; how it shows the user that the assistant
-is still starting is the client's choice.
+(OVOS-PIPELINE-1 §9.6). There the `error` on the end marker is what a
+client has to go on; how it shows the user that the assistant is
+still starting is the client's choice.
 
-A caller gets a prompt response either way, and it says why, rather
-than guessing from silence or risking a wrong match.
+### 3.1 `error` on the end marker
 
-### 3.1 `context.error`
+On a decline, the payload of `ovos.utterance.handled`
+(OVOS-PIPELINE-1 §9.5) carries one field:
 
-This specification defines the `context` key `error` (OVOS-MSG-1
-§2.3): a string that identifies why the orchestrator declined an
-utterance without running the pipeline loop. It defines one value,
-`ovos.ready.not_ready`.
+```json
+{ "error": "not_ready" }
+```
+
+| Field | Type | Required | Meaning |
+|-------|------|----------|---------|
+| `error` | string | on a decline | `"not_ready"`: the orchestrator declined the utterance because it was not ready (§2). Absent on every other terminal path. |
+
+Only the end marker of the declined utterance carries the field. The
+field is payload, and the payload of a Message belongs to its topic
+(OVOS-MSG-1 §2.3): a Message derived from the end marker has its own
+payload and does not inherit `error`. A `context` key is different.
+Each derivation carries every `context` key onto the derived Message
+(OVOS-MSG-1 §5.1, §5.2), so a decline reason in `context` would stay
+on the next utterance of a client that derives it from the end
+marker. The orchestrator **MUST NOT** put the decline reason in
+`context`.
+
+This version defines one value. A consumer that reads a value it does
+not know **MUST** still treat the Message as the end marker of its
+utterance. The absence of `error` says only that the orchestrator did
+not decline the utterance; it does not say that a handler ran.
 
 ## 4. Conformance
 
