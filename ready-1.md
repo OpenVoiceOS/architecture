@@ -418,6 +418,8 @@ defines it.
   member since its own start (§2.1);
 - count no roster member as ready without an answer from that member
   (§2.1);
+- ignore an answer whose `component_id` is not on its roster when it
+  evaluates its own readiness (§2.1);
 - stay ready, when it is ready, until its process stops (§2.2);
 - bound its initial load by a readiness bound, and at expiry treat
   each pipeline plugin that has not finished loading as failed to
