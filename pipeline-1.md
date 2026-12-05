@@ -798,6 +798,11 @@ which plugin (if any) claims it. The lifecycle is **guaranteed
 to terminate** with exactly one `ovos.utterance.handled` event
 (§9.5).
 
+An utterance that the orchestrator declines because it is not ready
+(OVOS-READY-1 §3) gets its lifecycle identifier and its end marker and
+runs no stage of §6.1. The rules of §6.1 to §6.3 apply to each
+utterance that the orchestrator serves.
+
 ### 6.1 The flow
 
 ```
@@ -1379,7 +1384,11 @@ The orchestrator subscribes to **`ovos.utterance.handle`**, the
 **utterance-layer entry-point topic** produced by any component
 that wants to feed an utterance into the assistant — a listener,
 a chat bridge, a CLI, a test harness, a remote-peer client.
-Receiving on this topic kicks off the lifecycle of §6.
+Receiving on this topic kicks off the lifecycle of §6. For an
+utterance that the orchestrator declines because it is not ready
+(OVOS-READY-1 §3), the lifecycle is the identifier stamp of §9.1.1 and
+the end marker of §9.5 only, and the language rule below does not
+apply: no `match` call takes the resolved tag.
 
 Payload shape:
 
@@ -1752,8 +1761,9 @@ from the hosting process.
 
 - subscribe to the utterance-layer entry topic
   `ovos.utterance.handle` (§9.1);
-- run every received utterance through the lifecycle of §6
-  exactly once;
+- run every utterance it serves through the lifecycle of §6 exactly
+  once, and decline an utterance that arrives before it is ready
+  (OVOS-READY-1 §3);
 - emit `ovos.utterance.handled` (§9.5) exactly once per
   utterance, regardless of which terminal path was taken;
 - resolve the utterance language **once** per utterance and pass
@@ -1837,3 +1847,6 @@ handler itself.
   to).
 - *Intent Definition Specification* (OVOS-INTENT-3) — the intent
   concept and the orchestrator role.
+- *Boot Readiness and the Utterance Lifecycle* (OVOS-READY-1) — when
+  the orchestrator is ready, the decline of an utterance that arrives
+  earlier, and the loading state a plugin gives to its host.
