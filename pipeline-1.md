@@ -1017,7 +1017,7 @@ followed by the universal end-marker `ovos.utterance.handled`:
 | Matched, handler timed out | `ovos.intent.matched` → dispatch + `start`/`error` with a timeout `exception` (§8.3) → `ovos.utterance.handled` |
 | No plugin matched | `ovos.intent.unmatched` → `ovos.utterance.handled` |
 | Cancelled by a transformer | `ovos.utterance.cancelled` → `ovos.utterance.handled` (see OVOS-TRANSFORM-1 §8.2) |
-| Declined, orchestrator not ready | `ovos.utterance.speak` or `ovos.audio.play_sound` → `ovos.utterance.handled` (see OVOS-READY-1 §3) |
+| Declined, orchestrator not ready | `ovos.utterance.handled` with `error` in its payload (see OVOS-READY-1 §3) |
 
 The three matched rows differ only in which handler-trio terminal
 event fires; they are one dispatch path with three endings. The
@@ -1575,10 +1575,7 @@ received, per MSG-1 §5 derivation semantics. This carries
 the output layer (dialog-transformer chain OVOS-TRANSFORM-1 §3.5,
 TTS, delivery) can read the session and attribute the response
 without additional wire fields. An `ovos.utterance.speak`
-Message that does not derive from a dispatch is non-conformant, with
-one exception: the orchestrator's decline of an utterance that arrives
-before it is ready (OVOS-READY-1 §3) derives from the entry-topic
-Message (§9.1), because no handler was dispatched.
+Message that does not derive from a dispatch is non-conformant.
 
 **Multiplicity and ordering.** A handler **MAY** emit zero or more
 `ovos.utterance.speak` Messages. Zero is permitted — a handler that

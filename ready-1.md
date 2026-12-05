@@ -9,7 +9,7 @@ requirement it places on the utterance lifecycle (OVOS-PIPELINE-1
 
 It builds on OVOS-PIPELINE-1 (the utterance lifecycle and pipeline
 plugin abstraction this spec gates), OVOS-MSG-1 (the envelope and the
-derivations), OVOS-SESSION-1 (the response language) and
+derivations), OVOS-SESSION-1 (the session carrier) and
 OVOS-AUDIO-1 (the instant sound).
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
@@ -84,15 +84,12 @@ a malformed `session` carrier (OVOS-SESSION-1 §2.5) is dropped first,
 ready or not: it gets no response and no end marker. For every other
 utterance the orchestrator **MUST** instead:
 
-1. respond with either a short "still starting" dialog on
-   `ovos.utterance.speak` (§9.6) or a non-verbal error sound on
-   `ovos.audio.play_sound` (OVOS-AUDIO-1 §4.2); the choice is
-   implementation-defined. A spoken dialog **MUST** be
-   rendered in the language OVOS-SESSION-1 §3.2.3 gives for
-   responses: `output_lang` when the session sets it, otherwise the
-   utterance language resolved at intake (§3.2.7). An implementation
-   with no localization for that language **MUST** play the error
-   sound instead, never a dialog in some other language;
+1. request an instant sound on `ovos.audio.play_sound`
+   (OVOS-AUDIO-1 §4.2) when the deployment has an audio output; which
+   sound is deployment configuration. The orchestrator **MUST NOT**
+   emit `ovos.utterance.speak` for a decline: that topic carries the
+   response of a dispatched handler (OVOS-PIPELINE-1 §9.6), and no
+   handler was dispatched;
 2. set `error` to `"not_ready"` in the payload of the end marker of
    step 3 (§3.1), so a listener can tell this decline apart from an
    ordinary end of an utterance and knows why it happened;
@@ -103,17 +100,11 @@ utterance the orchestrator **MUST** instead:
    handler-lifecycle trio, `ovos.intent.matched` / `.unmatched`): none
    of them ran.
 
-The response of step 1 and the end marker of step 3 are derived from
-the entry-topic Message (OVOS-MSG-1 §5), so they carry its
-`context.session`. No handler was dispatched: the dialog is the one
-`ovos.utterance.speak` that does not derive from a dispatch
-(OVOS-PIPELINE-1 §9.6). The orchestrator is its author, not a skill,
-so it sets no `context.skill_id` and **MUST** remove one inherited
-from the entry-topic Message; otherwise the output layer would
-attribute the decline to that skill.
+The sound request of step 1 and the end marker of step 3 are derived
+from the entry-topic Message (OVOS-MSG-1 §5), so they carry its
+`context.session`.
 
-An error sound reaches nobody in a deployment with no audio output
-(OVOS-PIPELINE-1 §9.6). There the `error` on the end marker is what a
+A deployment with no audio output gets no sound. There the `error` on the end marker is what a
 client has to go on; how it shows the user that the assistant is
 still starting is the client's choice.
 
