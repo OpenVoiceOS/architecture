@@ -33,15 +33,31 @@ specifications.
 
 ### 1
 
-- New. Specifies when the orchestrator is ready: every configured
-  pipeline is loaded, the initial skills have finished loading, and
-  what they registered can be matched (§2, §2.1). Readiness is reached once and is not lost. Until then an
-  utterance does not enter the pipeline loop: the orchestrator answers
-  with a localized dialog or an error sound, marks the response and the
-  end marker with `context.error` = `ovos.ready.not_ready` (§3.1), and
-  emits `ovos.utterance.handled` (§3). No shipped orchestrator does
-  this: ovos-core runs the pipeline loop for an utterance that arrives
-  while pipelines and skills are still loading.
+- New. §2 specifies when the orchestrator is ready: each pipeline
+  plugin it loads is loaded or has failed to load, and each readiness
+  participant on its roster reports that it is ready. A pipeline
+  plugin **MUST** give its true state, loading or loaded, to its host.
+  Readiness is latched until the orchestrator process stops (§2.2).
+- §2.1 — the readiness participant, its `component_id` and the roster.
+  The skill loader is a participant. The orchestrator **MUST** query
+  each roster member and **MUST NOT** count a member as ready with no
+  answer from it.
+- §2.3 — the readiness bound. Each participant **MUST** bound its
+  initial load; the **RECOMMENDED** default is 300 s. At expiry a unit
+  that has not finished loading is failed and named in `failed`. An
+  orchestrator that waits for a roster member stays not ready and
+  answers with `reason: "timeout"`.
+- §3 — the lifecycle gate. Until it is ready the orchestrator **MUST**
+  decline each utterance: it stamps `context.utterance_id`, emits
+  `ovos.utterance.handled` once with `error` = `"not_ready"` in the
+  payload (§3.1), and runs no transformer chain and no `match` call.
+  It **SHOULD** request an instant sound, and it **MUST NOT** emit
+  `ovos.utterance.speak`. Each Message of the decline derives from the
+  entry-topic Message through `reply`.
+- §4 — the readiness query: `ovos.ready.query` and
+  `ovos.ready.query.response`, a broadcast query with one answer for
+  each participant, derived through `response`. Payload `component_id`,
+  `ready`, `reason`, `pending`, `failed`.
 
 ## OVOS-SCHEDULER-1 — Scheduled Events
 
@@ -1204,13 +1220,11 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
-- §9.6 — one exception to "an `ovos.utterance.speak` that does not
-  derive from a dispatch is non-conformant": the orchestrator's
-  not-ready decline (OVOS-READY-1 §3) derives from the entry-topic
-  Message, since no handler was dispatched.
 - §6.4, §9.5 — a sixth terminal path: an utterance declined because
   the orchestrator is not ready (OVOS-READY-1 §3) ends with
-  `ovos.utterance.handled` like the other five.
+  `ovos.utterance.handled` like the other five. §9.5 names the one
+  payload field of the end marker, `error`, which OVOS-READY-1 §3.1
+  defines and which is present on a decline only.
 - §9.7 (new) — `ovos.policy.denied`, a broadcast diagnostic the
   orchestrator MAY emit when a candidate Match is dropped for a
   `blacklisted_*` reason (§5.2–§5.4); payload `field` and `value`, session

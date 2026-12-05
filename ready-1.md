@@ -2,28 +2,44 @@
 
 **Spec ID:** OVOS-READY-1 · **Version:** 1 · **Status:** Draft
 
-This document defines when the orchestrator is ready, and the one
-requirement it places on the utterance lifecycle (OVOS-PIPELINE-1
-§6/§9.1): an utterance that arrives before the orchestrator can answer
-**MUST NOT** enter the pipeline loop at all.
+This specification defines **boot readiness**: when an orchestrator is
+ready to serve utterances, how each component that takes part reports
+its own readiness on the bus, and what the orchestrator does with an
+utterance that arrives before it is ready. Such an utterance does not
+run the utterance lifecycle; the orchestrator declines it with a
+reason.
 
-It builds on OVOS-PIPELINE-1 (the utterance lifecycle and pipeline
-plugin abstraction this spec gates), OVOS-MSG-1 (the envelope and the
-derivations), OVOS-SESSION-1 (the session carrier) and
-OVOS-AUDIO-1 (the instant sound).
+Dependencies: OVOS-MSG-1 (envelope, topic convention and
+derivations), OVOS-PIPELINE-1 (the utterance lifecycle, the pipeline
+plugin, the lifecycle identifier and the end marker), OVOS-SESSION-1
+(the malformed-carrier rule), OVOS-SESSION-2 (state ownership),
+OVOS-INTENT-4 (the skill load announcement), OVOS-TRANSFORM-1 (the
+broadcast-query pattern) and OVOS-AUDIO-1 (the instant sound).
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 **RECOMMENDED** and **MAY** are used as in RFC 2119.
+
+---
 
 ## 1. Scope
 
 This specification defines:
 
-- when the orchestrator is **ready** (§2): every configured pipeline
-  is able to match intents, the initial skills have finished loading,
-  and what they registered can be matched;
-- the **lifecycle gate** (§3): what the orchestrator does with an
-  utterance until it is ready.
+- when the orchestrator is **ready**, the two states of a pipeline
+  plugin, the readiness participant and the roster (§2, §2.1);
+- that readiness is latched (§2.2), and the **readiness bound** that
+  gives a load that never finishes a defined outcome (§2.3);
+- the **lifecycle gate**: how the orchestrator declines an utterance
+  until it is ready, and the `error` field of the end marker (§3);
+- the **readiness query**, by which any component reads the readiness
+  of each participant (§4).
+
+It does **not** define: the interface between a pipeline plugin and
+the orchestrator that hosts it, how a deployment configures the
+roster or the bound, how a client shows a decline to the user, or the
+health of a component after it became ready (§7).
+
+---
 
 ## 2. Ready
 
@@ -66,8 +82,10 @@ names it in `failed` in its answer to the readiness query (§4.2).
 ### 2.1 Readiness participants
 
 A **readiness participant** is a component that reports its own
-readiness on the readiness query (§4). The orchestrator is one. Each
-other component whose initial load the orchestrator waits for is one.
+readiness on the readiness query (§4). The orchestrator is one; when
+the orchestrator is split across processes (OVOS-PIPELINE-1 §2), it
+is the process that implements the utterance lifecycle. Each other
+component whose initial load the orchestrator waits for is one.
 The **skill loader**, the component that loads skills, is the
 participant every deployment with skills has: an utterance for a
 skill that has not registered is matched to another skill, or to
@@ -134,8 +152,9 @@ load is complete, and the answer of the orchestrator does not change.
 A consumer that needs the state of the skill loader reads the answer
 of the skill loader.
 
-Readiness is state of the orchestrator process. It is not stored on
-the bus (OVOS-SESSION-2 §2.1). An orchestrator that restarts is not
+Readiness is state of the orchestrator process. The bus is stateless
+transport (OVOS-SESSION-2 §2.1) and stores no readiness. An
+orchestrator that restarts is not
 ready, and it reaches readiness again by the two conditions of §2.
 
 ### 2.3 The readiness bound
@@ -181,6 +200,8 @@ running participant never answers a query with silence (§4.1). Each
 utterance that arrives while the orchestrator is not ready still gets
 its end marker with `error` (§3).
 
+---
+
 ## 3. Gating the utterance lifecycle
 
 Until the orchestrator is ready (§2), it **MUST** decline each
@@ -209,8 +230,9 @@ it requests is deployment configuration.
 
 For a declined utterance the orchestrator **MUST NOT**:
 
-- run a transformer chain, compose the effective pipeline or call
-  `match` (OVOS-PIPELINE-1 §6.1);
+- run the utterance or metadata transformer chain or the typed-slots
+  stage, compose the effective pipeline, or call `match`
+  (OVOS-PIPELINE-1 §6.1);
 - emit `ovos.intent.matched`, `ovos.intent.unmatched`, a dispatch or
   a handler-lifecycle Message (OVOS-PIPELINE-1 §7, §8, §9.2, §9.3):
   none of these events occurred;
@@ -268,6 +290,8 @@ This version defines one value. A consumer that reads a value it does
 not know **MUST** still treat the Message as the end marker of its
 utterance. The absence of `error` says only that the orchestrator did
 not decline the utterance; it does not say that a handler ran.
+
+---
 
 ## 4. The readiness query
 
@@ -327,11 +351,11 @@ requester.
 absent when `ready` is `true`. A participant that answers with
 `reason: "timeout"` **MUST** send `pending` with the identifier of each
 roster member it waits for. A participant **MUST** send `failed` while
-a unit it abandoned at its readiness bound is not in service (§2.3). An absent
-`pending` or `failed` means that the participant does not report the
-list. It does not mean that the list is empty; a participant that
-reports an empty list sends `[]`. A consumer **MUST NOT** require
-either list.
+a unit it abandoned at its readiness bound is not in service (§2.3).
+An absent `pending` or `failed` means that the participant does not
+report the list. It does not mean that the list is empty; a
+participant that reports an empty list sends `[]`. A consumer **MUST
+NOT** require either list.
 
 The identity of the answering participant is the payload
 `component_id`. A consumer **MUST NOT** take it from `source` or from
@@ -339,8 +363,9 @@ another derivation key, which carry no identity for the answering
 component (OVOS-MSG-1 §5.2).
 
 A participant reports facts it knows. It **MUST NOT** report `ready:
-true` for a load it has not completed, and it **MUST NOT** report the
-state of another participant as its own.
+true` while a unit of its initial load is neither finished nor failed
+(§2, §2.3), and it **MUST NOT** report the state of another
+participant as its own.
 
 ### 4.3 Pull-query is the source of truth
 
@@ -363,17 +388,159 @@ payload of §4.2. A consumer that is already subscribed then learns the
 change without a new query. A consumer **MUST NOT** rely on that
 Message, and a participant that never emits it is conformant.
 
-## 5. Conformance
+---
 
-A conforming orchestrator:
+## 5. Bus surface
 
-- is not ready while a configured pipeline is loading, while any of
-  the initial skills is still loading, or while what they registered
-  cannot yet be matched (§2, §2.1);
-- once ready, stays ready (§2);
-- never runs the pipeline loop while not ready, substituting the
-  decline of §3 for every utterance that would enter the lifecycle;
-- resumes ordinary matching as soon as it is ready.
+| Topic | Direction | Purpose |
+|-------|-----------|---------|
+| `ovos.ready.query` | requester → all | Readiness query (broadcast, §4.1) |
+| `ovos.ready.query.response` | participant → requester | Readiness of one participant (§4.2) |
 
-A conforming pipeline plugin gives its true state, loading or loaded,
-to the orchestrator that hosts it (§2).
+This specification defines no other topic. It adds the payload field
+`error` to `ovos.utterance.handled`, a topic of OVOS-PIPELINE-1 §9.5
+(§3.1), and it uses `ovos.audio.play_sound` as OVOS-AUDIO-1 §4.2
+defines it.
+
+---
+
+## 6. Conformance
+
+### An **orchestrator** **MUST**:
+
+- read the state of each pipeline plugin from the plugin, and infer
+  it from nothing else (§2);
+- be ready only when each pipeline plugin it loads is loaded or has
+  failed to load, and each roster member reports that it is ready
+  (§2);
+- send the readiness query, repeat it until every roster member
+  reports that it is ready, and use the most recent answer of each
+  member since its own start (§2.1);
+- count no roster member as ready without an answer from that member
+  (§2.1);
+- stay ready, when it is ready, until its process stops (§2.2);
+- bound its initial load by a readiness bound, and at expiry treat
+  each pipeline plugin that has not finished loading as failed to
+  load (§2.3);
+- stay not ready after the bound while a roster member has not
+  reported that it is ready, and answer the query with `reason:
+  "timeout"` and the member in `pending` (§2.3);
+- while it is not ready, decline each utterance: apply the
+  OVOS-SESSION-1 §2.5 drop, stamp `context.utterance_id`, and emit
+  `ovos.utterance.handled` exactly once with `error` set to
+  `"not_ready"` (§3);
+- for a declined utterance, run no transformer chain and no `match`
+  call, emit no match, dispatch, handler-lifecycle or
+  `ovos.utterance.speak` Message, change no session field, and keep
+  no utterance to run later (§3);
+- derive each Message of a decline from the entry-topic Message
+  through `reply`, after the `utterance_id` stamp (§3);
+- put the decline reason in the payload of the end marker and never
+  in `context` (§3.1);
+- serve the next utterance through the full lifecycle when it
+  becomes ready (§3);
+- meet every obligation of a readiness participant below.
+
+### An **orchestrator** **SHOULD**:
+
+- request an instant sound on `ovos.audio.play_sound` for a declined
+  utterance (§3).
+
+### A **readiness participant** **MUST**:
+
+- have a `component_id` that is unique among the participants of the
+  deployment (§2.1);
+- subscribe to `ovos.ready.query` and answer each query it receives,
+  whatever its state (§4.1);
+- derive the answer through the `response` derivation (§4.1);
+- send `component_id` and `ready` in each answer, `reason` exactly
+  when `ready` is `false`, `pending` with a `"timeout"` reason, and
+  `failed` while a unit it abandoned is not in service (§4.2);
+- report `ready: true` only when each unit of its initial load is
+  finished or failed, and never report the state of another
+  participant as its own (§4.2);
+- bound its initial load by a readiness bound, and at expiry treat
+  each unit that has not finished loading as failed to load, name it
+  in `failed` and log it (§2.3).
+
+### A **readiness participant** **MAY**:
+
+- emit an unrequested `ovos.ready.query.response` when its `ready`
+  value changes (§4.3).
+
+### A **skill loader** **MUST**:
+
+- meet every obligation of a readiness participant;
+- report that it is ready only when each skill of its initial set
+  has finished loading or has failed to load, and no skill it hosts
+  is emitting registrations (§2.1).
+
+### A **pipeline plugin** **MUST**:
+
+- give its true state, loading or loaded, to the orchestrator that
+  hosts it (§2).
+
+### A **consumer** of readiness **MUST**:
+
+- send the query to learn the readiness of a participant, and not
+  rely on an earlier or unrequested Message (§4.3);
+- take the identity of an answering participant from the payload
+  `component_id` (§4.2);
+- read no answer as "not known", never as "ready" (§4.3);
+- not require `pending` or `failed` (§4.2);
+- treat an `ovos.utterance.handled` Message with an `error` value it
+  does not know as the end marker of its utterance (§3.1).
+
+### A **deployment** **SHOULD**:
+
+- set the readiness bound of the orchestrator at or above the bound
+  of each roster member (§2.3).
+
+---
+
+## 7. Non-goals
+
+- **Health after readiness.** This specification covers the initial
+  load. Whether a component that became ready still works, and what
+  restarts it when it does not, is process supervision and is out of
+  scope. The readiness query reports the current state of each
+  participant and no history.
+- **The plugin-host interface.** How a pipeline plugin gives its
+  state to the orchestrator that hosts it, and how a skill loader
+  learns that a skill finished loading, are internal interfaces.
+- **Configuration.** The roster, the `component_id` values, the
+  readiness bound and the decline sound are deployment configuration.
+  This specification fixes no key and no file for them.
+- **Presentation of a decline.** What a client shows or plays when
+  its utterance is declined, and whether it sends the utterance
+  again, is the choice of the client.
+- **The cold-start announcement.** The broadcast by which an
+  orchestrator signals that it consumes registrations (OVOS-INTENT-4
+  §10) is a different signal, sent before the orchestrator is ready,
+  and this specification does not define it.
+- **The state of one skill.** Which skills are loaded is served by
+  `ovos.skills.list` (OVOS-INTENT-4 §10.3). The readiness query
+  reports a participant, and names a skill only in `pending` or
+  `failed`.
+- **Liveness.** A component that is running and has not finished
+  loading answers the query with `ready: false`. This specification
+  defines no separate "is alive" query.
+
+---
+
+## See also
+
+- **OVOS-PIPELINE-1** — the utterance lifecycle (§6), the lifecycle
+  identifier (§9.1.1) and the end marker (§9.5) that the decline
+  uses; the pipeline plugin (§3).
+- **OVOS-MSG-1** — the topic convention (§2.1.1) and the `reply` and
+  `response` derivations (§5.2, §5.3).
+- **OVOS-TRANSFORM-1** — the broadcast-query and scatter-response
+  pattern (§6) that the readiness query follows.
+- **OVOS-INTENT-4** — the `ovos.skill.loaded` announcement (§8.6),
+  the cold-start recovery (§10) and `ovos.skills.list` (§10.3).
+- **OVOS-SESSION-1** — the malformed-carrier rule (§2.5).
+- **OVOS-SESSION-2** — the bus as stateless transport (§2.1).
+- **OVOS-AUDIO-1** — instant sounds (§4.2).
+- **OVOS-BRIDGE-1** — routing of an answer to a remote participant
+  (§4.2.3).
