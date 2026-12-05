@@ -581,6 +581,12 @@ The predecessor has one query topic for each service, with the
 service name in the topic. READY-1 has one static query, and the
 answering participant is named in `data.component_id`.
 
+READY-1 is compatibility class 2. A pipeline plugin that predates it
+gives no loading state, and a service that predates it does not
+answer `ovos.ready.query`, so an orchestrator that adopts READY-1
+counts neither as ready. Adoption is one coordinated step for the
+orchestrator, its pipeline plugins and each roster member.
+
 | Predecessor topic | v1 replacement | Notes |
 |--------------|---------------|-------|
 | `mycroft.<name>.is_ready` / `.is_ready.response` | `ovos.ready.query` / `ovos.ready.query.response` | The service name moves from the topic to `data.component_id`. The payload `status` (boolean) becomes `ready`, with `reason`, `pending` and `failed` added. The `ProcessStatus` helper of `ovos-utils` answers the predecessor for each service that holds one, under the name the service gives it. `skills`, `intents`, `audio`, `gui_service` and `media` are examples and not the full set: each skill also builds one under its own `skill_id`. |

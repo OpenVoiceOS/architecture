@@ -31,8 +31,14 @@ specifications.
 
 ## OVOS-READY-1 — Boot Readiness and the Utterance Lifecycle
 
-### 1
+### 2
 
+- Class 2: adoption needs a coordinated change. A pipeline plugin that
+  predates the specification gives no loading state, and a roster
+  member that predates it does not answer the readiness query; the
+  orchestrator counts neither as ready. An orchestrator with an empty
+  roster, whose plugins give their loading state, serves utterances as
+  an orchestrator did before the specification.
 - New. §2 specifies when the orchestrator is ready: each pipeline
   plugin it loads is loaded or has failed to load, and each readiness
   participant on its roster reports that it is ready. A pipeline
@@ -58,6 +64,11 @@ specifications.
   `ovos.ready.query.response`, a broadcast query with one answer for
   each participant, derived through `response`. Payload `component_id`,
   `ready`, `reason`, `pending`, `failed`.
+- §2.1 — the orchestrator **MUST** send the cold-start announcement of
+  OVOS-INTENT-4 §10 before its first readiness query. A deployment
+  **SHOULD** put on the roster only a component without which no
+  utterance can be served. The **RECOMMENDED** `component_id` of the
+  skill loader is `skills`.
 
 ## OVOS-SCHEDULER-1 — Scheduled Events
 
@@ -1228,7 +1239,13 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   the orchestrator is not ready (OVOS-READY-1 §3) ends with
   `ovos.utterance.handled` like the other five. §9.5 names the one
   payload field of the end marker, `error`, which OVOS-READY-1 §3.1
-  defines and which is present on a decline only.
+  defines and which is present on a decline only. §9.5 states the
+  derivation of the end marker in place of "Broadcast".
+- §6, §9.1, §11 — the lifecycle rules of §6.1 to §6.3 and the
+  language resolution of §9.1 apply to an utterance the orchestrator
+  serves, not to one it declines (OVOS-READY-1 §3).
+- §2, §11 — a pipeline plugin gives its loading state to the
+  orchestrator that hosts it (OVOS-READY-1 §2).
 - §9.7 (new) — `ovos.policy.denied`, a broadcast diagnostic the
   orchestrator MAY emit when a candidate Match is dropped for a
   `blacklisted_*` reason (§5.2–§5.4); payload `field` and `value`, session
@@ -1270,7 +1287,10 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
-- §3.2 — the `session_id` NAT, where a bridge performs it, is
+-- §3.2 — the `session_id` signal example names `ovos.utterance.speak`
+  and `ovos.utterance.handled` only for an utterance that named no
+  `source`, in step with §4.2.3. Editorial: no requirement changes.
+ §3.2 — the `session_id` NAT, where a bridge performs it, is
   **total**: the bridge MUST map every inbound `session_id` to a
   hub-side identifier, including the reserved `"default"` and the
   omitted and empty forms that resolve to it, unless a layer-2 grant

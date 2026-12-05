@@ -1,6 +1,6 @@
 # Boot Readiness and the Utterance Lifecycle
 
-**Spec ID:** OVOS-READY-1 · **Version:** 1 · **Status:** Draft
+**Spec ID:** OVOS-READY-1 · **Version:** 2 · **Status:** Draft
 
 This specification defines **boot readiness**: when an orchestrator is
 ready to serve utterances, how each component that takes part reports

@@ -110,3 +110,4 @@ open a PR adding it.
 | **Readiness bound** | The time by which a participant bounds its initial load; at expiry an unfinished unit is failed, and an orchestrator that waits for a roster member reports a timeout ([READY-1 §2.3](ready-1.md)). |
 | **Decline** | The terminal path of an utterance that arrives before the orchestrator is ready: an end marker with `error` in its payload and no match round ([READY-1 §3](ready-1.md)). |
 | **Readiness query** | The broadcast `ovos.ready.query`, which each readiness participant answers for itself on `ovos.ready.query.response` ([READY-1 §4](ready-1.md)). |
+| **Cold-start announcement** | The deployment-defined broadcast by which an orchestrator signals that it consumes registrations, on which skills emit their registrations again; it is not READY-1 readiness and precedes it ([INTENT-4 §10](intent-4.md), [READY-1 §2.1](ready-1.md)). |
