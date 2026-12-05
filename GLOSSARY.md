@@ -101,3 +101,12 @@ open a PR adding it.
 | **Misfire** | An occurrence whose fire happens after the due instant plus the grace period, or not at all ([SCHEDULER-1 §2](scheduler-1.md)). |
 | **Replay** | The scheduler's evaluation of every stored schedule after it starts ([SCHEDULER-1 §2](scheduler-1.md)). |
 | **Ephemeral (schedule)** | A schedule that is never persisted and does not survive a scheduler restart ([SCHEDULER-1 §2](scheduler-1.md)). |
+| **Ready (orchestrator)** | The state in which the orchestrator serves utterances: each pipeline plugin it loads is loaded or has failed to load, and each roster member reports that it is ready ([READY-1 §2](ready-1.md)). |
+| **Loading / loaded (pipeline plugin)** | The two states a pipeline plugin gives to its host: loaded when it can match against every registration it has received, loading otherwise ([READY-1 §2](ready-1.md)). |
+| **Readiness participant** | A component that reports its own readiness on the readiness query; the orchestrator and the skill loader are participants ([READY-1 §2.1](ready-1.md)). |
+| **`component_id`** | The opaque, deployment-unique string that names a readiness participant in a payload ([READY-1 §2.1](ready-1.md)). |
+| **Roster** | The set of `component_id` values of the participants an orchestrator waits for before it is ready ([READY-1 §2.1](ready-1.md)). |
+| **Skill loader** | The component that loads skills; a readiness participant that is ready when each skill of its initial set has finished loading or has failed to load ([READY-1 §2.1](ready-1.md)). |
+| **Readiness bound** | The time by which a participant bounds its initial load; at expiry an unfinished unit is failed, and an orchestrator that waits for a roster member reports a timeout ([READY-1 §2.3](ready-1.md)). |
+| **Decline** | The terminal path of an utterance that arrives before the orchestrator is ready: an end marker with `error` in its payload and no match round ([READY-1 §3](ready-1.md)). |
+| **Readiness query** | The broadcast `ovos.ready.query`, which each readiness participant answers for itself on `ovos.ready.query.response` ([READY-1 §4](ready-1.md)). |

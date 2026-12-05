@@ -124,8 +124,10 @@ but serve different scopes:
 | INTENT-4 §10 | `ovos.intent.list` / `.describe` | Declared intents observed on the bus | Orchestrator (the manifest) |
 | PIPELINE-1 §10 | `ovos.pipeline.<pipeline_id>.intents.list` | Intents currently compiled inside a specific plugin's matcher | The pipeline plugin |
 | TRANSFORM-1 §6 | `ovos.transformer.<type>.list` | Loaded transformers per injection point | The orchestrator process implementing that chain |
+| READY-1 §4 | `ovos.ready.query` | Readiness of each readiness participant | Each participant, for itself |
 
-Three properties hold across these surfaces:
+Three properties hold across these surfaces. For the readiness
+query, the third reads "one answer for each participant":
 
 1. **Pull-query is the source of truth.** Producers MAY
    broadcast load-time announcements; consumers MUST NOT
@@ -161,6 +163,8 @@ layer-2 transports (see appendix/patterns.md §3.1.2).
 | `ovos.fallback.pong` (FALLBACK-1 §6.1) | `reply` | Skill claims or declines back to the fallback plugin |
 | `ovos.common_query.pong` / `ovos.common_query.response` (COMMON-QUERY-1 §6.2, §7.1) | `reply` | Skill answers back to the common-query plugin |
 | Pipeline introspection response (PIPELINE-1 §10.2) | `reply` | Plugin answers back to the observer that requested |
+| Readiness answer `ovos.ready.query.response` (READY-1 §4.1) | `reply` (as `response`) | Participant answers back to the requester |
+| Not-ready decline: `ovos.audio.play_sound`, `ovos.utterance.handled` (READY-1 §3) | `reply` | No dispatch made the flip, so the orchestrator makes it from the entry-topic Message |
 
 Deriving a pong with `reply` also carries `context.utterance_id`
 (PIPELINE-1 §9.1.1) back to the poller untouched, which is what makes the

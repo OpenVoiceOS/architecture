@@ -424,6 +424,14 @@ defined by any spec** and should be removed or replaced:
   fails MSG-1 §2.1.1 on the `:` separator and the
   implementation-role root, and one no other listener is
   obliged to emit. See §5.7 for the mapping.
+- **`ovos.ready.query`** (READY-1 §4). One static broadcast that
+  every readiness participant answers for itself, in place of one
+  query topic for each service. See §5.7 for the mapping.
+- **The not-ready decline** (READY-1 §3). `ovos-core` has no gate on
+  `ovos.utterance.handle`: an utterance that arrives while pipeline
+  plugins and skills load runs the match round against what is
+  registered at that moment. READY-1 ends such an utterance with
+  `ovos.utterance.handled` and `error` in the payload.
 - **`ovos.intent.list` / `ovos.intent.describe`** (INTENT-4
   §10). Introspection topics served from the orchestrator's
   passive registration index.
@@ -566,6 +574,22 @@ a number of predecessor names. The mapping:
 | `mycroft.skill.handler.start` / `.complete` / `.error` | renamed to `ovos.intent.handler.start` / `.complete` / `.error` |
 | `ovos.session.update_default` | **retire** — subscribe to `ovos.utterance.handled` (PIPELINE-1 §9.5) to read updated default-session state; or adopt the session of any assistant-emitted Message on the default session (SESSION-2 §2.7). See §5.2.1 and §5.5. |
 | `ovos.session.sync` (incl. the bare-sync connect bootstrap) | **retire** — no spec defines a session push topic; session mutates at the SESSION-2 §2.6 boundaries and converges by adoption (SESSION-2 §2.7, §3.2). See §5.5. |
+
+#### Readiness topics (READY-1)
+
+The predecessor has one query topic for each service, with the
+service name in the topic. READY-1 has one static query, and the
+answering participant is named in `data.component_id`.
+
+| Predecessor topic | v1 replacement | Notes |
+|--------------|---------------|-------|
+| `mycroft.<name>.is_ready` / `.is_ready.response` | `ovos.ready.query` / `ovos.ready.query.response` | The service name moves from the topic to `data.component_id`. The payload `status` (boolean) becomes `ready`, with `reason`, `pending` and `failed` added. The `ProcessStatus` helper of `ovos-utils` answers the predecessor for each service that holds one, under the name the service gives it (`skills`, `intents`, `audio`, `gui_service`, `media`). |
+| `mycroft.<name>.all_loaded` / `.all_loaded.response` | `ovos.ready.query` / `ovos.ready.query.response` | An older spelling of the same query, which `ProcessStatus` still answers. |
+| `mycroft.skills.is_ready` | `ovos.ready.query`, answered by the skill loader | A standalone skill container asks it before it loads its skill. |
+| `mycroft.intents.is_ready` | `ovos.ready.query`, answered by the orchestrator | The skill loader of `ovos-core` asks it before it loads skills, for at most `skills.intent_service_timeout` seconds (default 300). READY-1 reverses the direction of the wait: the orchestrator waits for the skill loader (READY-1 §2.1), and each participant has its own readiness bound (READY-1 §2.3). |
+| `mycroft.skills.initialized` | none: read the answer of the skill loader | A push that the skill loader emits once when its first load ends. A consumer that starts later does not receive it; the query gives the same fact on request. |
+| `mycroft.<name>.is_alive` / `.is_alive.response` | none | READY-1 defines no liveness query (READY-1 §7). A running participant answers the readiness query in every state. |
+| `mycroft.ready` | none | A device-level "all services are ready" push that `ovos-skill-boot-finished` emits after it asks each service and each installed skill. READY-1 defines no aggregate push: a consumer sends the query and reads one answer for each participant. |
 
 #### Poll-family topics (STOP-1, CONVERSE-1, FALLBACK-1, COMMON-QUERY-1)
 
