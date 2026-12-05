@@ -259,8 +259,12 @@ For a declined utterance the orchestrator **MUST NOT**:
 - emit `ovos.utterance.speak`: that topic carries the response of a
   dispatched handler (OVOS-PIPELINE-1 §9.6), and no handler was
   dispatched;
-- change a field of the session. The Messages of the decline carry
-  the session of the entry-topic Message as it arrived;
+- change a field of the session. For a named session, the Messages
+  of the decline carry the session of the entry-topic Message as it
+  arrived. For the default session, they carry the session as the
+  default-session store holds it, and the orchestrator does not merge
+  the inbound carrier into the store (OVOS-SESSION-2 §5.1): that
+  merge is part of the lifecycle of a served utterance;
 - keep the utterance to run it later. A client that wants the
   utterance served sends it again.
 
@@ -457,8 +461,9 @@ defines it.
   `"not_ready"` (§3);
 - for a declined utterance, run no transformer chain and no `match`
   call, emit no match, dispatch, handler-lifecycle or
-  `ovos.utterance.speak` Message, change no session field, and keep
-  no utterance to run later (§3);
+  `ovos.utterance.speak` Message, change no session field, merge no
+  inbound carrier into the default-session store, and keep no
+  utterance to run later (§3);
 - derive each Message of a decline from the entry-topic Message
   through `reply`, after the `utterance_id` stamp (§3);
 - put the decline reason in the payload of the end marker and never
@@ -568,7 +573,8 @@ defines it.
 - **OVOS-INTENT-4** — the `ovos.skill.loaded` announcement (§8.6),
   the cold-start recovery (§10) and `ovos.skills.list` (§10.3).
 - **OVOS-SESSION-1** — the malformed-carrier rule (§2.5).
-- **OVOS-SESSION-2** — the bus as stateless transport (§2.1).
+- **OVOS-SESSION-2** — the bus as stateless transport (§2.1) and
+  the default-session store (§5.1).
 - **OVOS-AUDIO-1** — instant sounds (§4.2).
 - **OVOS-BRIDGE-1** — routing of an answer to a remote participant
   (§4.2.3).
