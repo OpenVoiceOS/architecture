@@ -132,9 +132,28 @@ the re-emission of OVOS-INTENT-4 §10 included. The initial set is the
 set of skills the loader starts with. A skill that the loader
 installs, upgrades or reloads later is not part of it.
 
-A pipeline plugin that has received registrations and has not yet
-absorbed them is loading (§2), so condition 1 keeps the orchestrator
-not ready until the intents of the initial skills can be matched.
+**Order at a cold start.** An orchestrator that starts after a skill
+loader finished its load has none of the registrations of its skills.
+OVOS-INTENT-4 §10 recovers them: the orchestrator sends the cold-start
+announcement, and each skill emits its registrations again. The
+orchestrator **MUST** send the cold-start announcement before its
+first readiness query. A skill loader that implements that
+re-emission and observes the cold-start announcement is not ready
+from that moment until the re-emission of each skill it hosts has
+ended, and it answers the query with `ready: false` during that time.
+The re-emission is a **SHOULD** in OVOS-INTENT-4 §10, and this rule
+binds a skill loader that implements it.
+
+**What the conditions cover.** A pipeline plugin that has received
+registrations and has not yet absorbed them is loading (§2). The two
+conditions therefore cover the registrations that the pipeline
+plugins have received at the time the orchestrator evaluates them.
+They do not cover a registration that is still in transit: the bus
+gives no delivery order between the answer of a skill loader and the
+registrations of its skills. A registration that arrives after the
+orchestrator became ready is absorbed like any later registration
+(§2.2), and the recovery of OVOS-INTENT-4 §10 is what brings a
+registration that no consumer received.
 
 ### 2.2 Readiness is latched
 
