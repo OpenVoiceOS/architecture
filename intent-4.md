@@ -726,7 +726,7 @@ The manifest is rebuilt from observed broadcasts (§2, §10), and
 so a restarted orchestrator indexes every re-emitted registration in
 its default **enabled** state. The party that disabled an intent is
 responsible for re-asserting the suppression: it **SHOULD** re-emit
-`ovos.intent.disable` after it observes the deployment's readiness
+`ovos.intent.disable` after it observes the deployment's cold-start
 announcement (§10), for every intent it currently holds disabled. A
 disabling party that does not track its own suppressions cannot
 recover them; the manifest is not durable state.
@@ -765,7 +765,7 @@ The announcement is broadcast and session-keyed like every message
 here (§11.1): the `session_id` read from `context.session.session_id`
 is the scope the skill is loaded under. Re-announcement replaces the
 prior entry for the same `(session_id, skill_id)`, so a skill
-**SHOULD** re-emit it with its registrations on the readiness
+**SHOULD** re-emit it with its registrations on the cold-start
 announcement (§10). `ovos.skill.deregister` (§8.4) is the matching
 unload: it removes the announcement together with the skill's
 registrations, so a skill is **loaded** in a scope while an
@@ -829,9 +829,11 @@ has emitted into the void, and because registrations are
 fire-and-forget (§2) nothing tells it so — the manifest stays
 permanently empty for that skill. A skill therefore **SHOULD**
 re-emit its full registration set when it observes the deployment's
-readiness announcement — the broadcast by which the orchestrator
+cold-start announcement — the broadcast by which the orchestrator
 signals it is up and consuming (the topic is deployment-defined and
-not owned by this specification). Re-emission is safe by
+not owned by this specification). The cold-start announcement is not
+the readiness of OVOS-READY-1 and precedes it: an orchestrator sends
+it before it is ready to serve utterances. Re-emission is safe by
 construction: replacement is implicit (§8.1), so a duplicate
 registration is idempotent.
 
@@ -844,7 +846,7 @@ within one session scope.
 
 For a satellite's session-scoped registrations this makes the bridge,
 not the satellite alone, part of the recovery path: relaying the
-readiness announcement to the satellite and re-establishing the
+cold-start announcement to the satellite and re-establishing the
 satellite's registrations is defined in OVOS-BRIDGE-1 §4.3.
 
 Three read-only topics:
@@ -1155,7 +1157,7 @@ registration (§6.1, §6.3).
 
 A skill **SHOULD** query the manifest (§10) to confirm a
 registration landed; there is no acknowledgement. A skill **SHOULD**
-re-emit its registrations on observing the deployment's readiness
+re-emit its registrations on observing the deployment's cold-start
 announcement (§10) — cold-start recovery for a late-starting
 orchestrator or consumer — carrying the same session context as the
 original registration (§10). A party holding intents disabled
@@ -1253,7 +1255,7 @@ handler lifecycle, utterance lifecycle — live in OVOS-PIPELINE-1.
   grammar of the `samples` strings carried in every registration
   payload.
 - *Bridge Specification* (OVOS-BRIDGE-1) — satellite skill
-  registration, relay of the readiness announcement, and disconnect
+  registration, relay of the cold-start announcement, and disconnect
   cleanup for session-scoped registrations (§4.4).
 - *Fallback Specification* (OVOS-FALLBACK-1) — the same
   payload-acts, context-is-provenance identity rule applied to

@@ -14,6 +14,8 @@ criteria.
 | Role | Repository |
 |------|------------|
 | Orchestrator (PIPELINE-1) | `ovos-core` |
+| Skill loader (READY-1) | `ovos-core` |
+| Readiness participant state (READY-1) | `ovos-utils` |
 | Message relay / bus daemon (MSG-1, SESSION-1 §2.5) | unassigned |
 | Session carrier and default-session client (SESSION-1, SESSION-2) | `ovos-bus-client` |
 | Skill host (INTENT-3, workshop layer) | `ovos-workshop` |
@@ -39,6 +41,11 @@ description names it a bus daemon, not a validating relay, so the
 message relay role stays unassigned. A future edition of this table
 reassigns that row the day a relay's own documentation claims the
 duty.
+
+The skill loader is the `SkillManager` of `ovos-core`, which runs in
+the same process as the orchestrator in the default deployment. Each
+service holds its readiness state in the `ProcessStatus` helper of
+`ovos-utils`, which is why that package has a row.
 
 The scheduler and the default-session client both land on
 `ovos-bus-client`. The reference scheduling utility and the
@@ -80,6 +87,7 @@ evidence and the spec-clause references each row summarizes.
 | Spec | Status | Largest gap |
 |------|--------|-------------|
 | OVOS-PIPELINE-1 | partially implemented | The `Match` shape has no shipped counterpart: `updated_session`, the match-phase timeout, and the closed-for-good rule are all missing. |
+| OVOS-READY-1 | proposed | No shipped orchestrator declines an utterance that arrives during the load, and no component answers `ovos.ready.query`. Each service answers a per-service predecessor query instead (divergences §5.7). |
 | OVOS-TRANSFORM-1 | partially implemented | Transformer chains execute in descending priority order, the inverse of the spec's ascending convention, so an unrenumbered chain runs backwards. |
 | OVOS-CONTEXT-1 | partially implemented | Cross-skill context still writes through a bus emission the spec retires in favor of a session-carried mutation. |
 | OVOS-CONVERSE-1 | partially implemented | The converse plugin still speaks a skill-addressed ping/pong pair of its own rather than the reserved broadcast topics. |
