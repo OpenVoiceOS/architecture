@@ -668,6 +668,10 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
+- §8.5, §8.6, §10, §12, See also — the "readiness announcement" is
+  renamed the "cold-start announcement", and §10 states that it is not
+  the readiness of OVOS-READY-1 and precedes it. Editorial: no
+  requirement and no wire surface changes.
 - §6.1 — `required_keywords`, an optional array of slot-free keywords on
   the `ovos.intent.register.template` payload and the mirror of
   `blacklist`. A producer derives it from the paired `.required` (INTENT-2

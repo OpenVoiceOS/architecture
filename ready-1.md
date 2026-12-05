@@ -518,8 +518,8 @@ defines it.
   again, is the choice of the client.
 - **The cold-start announcement.** The broadcast by which an
   orchestrator signals that it consumes registrations (OVOS-INTENT-4
-  §10) is a different signal, sent before the orchestrator is ready,
-  and this specification does not define it.
+  §10) is a different signal. This specification does not define its
+  topic or its payload.
 - **The state of one skill.** Which skills are loaded is served by
   `ovos.skills.list` (OVOS-INTENT-4 §10.3). The readiness query
   reports a participant, and names a skill only in `pending` or
