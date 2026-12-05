@@ -34,46 +34,92 @@ models, indexes and any other state it needs to answer a `match`
 because more intents are registered later; it keeps serving what it
 had and gains the new intents when it has absorbed them.
 
-The orchestrator is **ready** once every configured pipeline is
-loaded and the skills it routes to have been registered (§2.1).
-Readiness is reached once and is not lost: a pipeline gaining intents
-or a skill being installed later does not make the orchestrator
-unready.
+The orchestrator is **ready** when both of these conditions are true
+at the same time:
 
-A pipeline that fails to load does not hold readiness back for ever.
-It cannot match, so the orchestrator treats it as not configured and
-reports the failure the way it reports any other error; nothing more
-needs to be specified here, and no further signal is defined.
+1. every pipeline plugin it loads is loaded, or has failed to load;
+2. every readiness participant on its roster reports that it is
+   ready (§2.1).
 
-An implementation **MAY** consider itself not ready until other
-subsystems it depends on to serve a request correctly (audio output,
-a listener, a GUI surface) are ready too.
+A pipeline plugin that fails to load does not hold readiness back.
+It cannot match, so the orchestrator treats it as not loaded
+(OVOS-PIPELINE-1 §6.1 skips an entry whose plugin is not loaded) and
+names it in `failed` in its answer to the readiness query (§4.2).
 
-### 2.1 Skills
+### 2.1 Readiness participants
 
-An utterance that belongs to a skill that has not registered yet is
-matched to whatever else is registered, or to nothing. The orchestrator
-therefore **MUST NOT** be ready until every skill the component that
-loads skills started with has finished loading. How the orchestrator
-learns this is implementation-defined, but it **MUST** be able to
-learn it when it starts after that load already finished, rather than
-wait for a notification sent before it was listening.
+A **readiness participant** is a component that reports its own
+readiness on the readiness query (§4). The orchestrator is one. Each
+other component whose initial load the orchestrator waits for is one.
+The **skill loader**, the component that loads skills, is the
+participant every deployment with skills has: an utterance for a
+skill that has not registered is matched to another skill, or to
+nothing. A deployment **MAY** name further participants that it needs
+to serve a request correctly, such as an audio output service, a
+listener or a GUI service.
 
-A skill that has finished loading has registered its intents, but a
-pipeline can still be absorbing them (§2): until it has, an utterance
-for that skill is matched as if the skill were absent. The
-orchestrator therefore **MUST NOT** be ready until the intents the
-initial skills registered are available for matching in every
-pipeline they were registered with. How the orchestrator learns this
-is implementation-defined.
+A participant has a **`component_id`**: an opaque, non-empty string,
+unique among the participants of the deployment. The identifier
+appears in payloads only, never in a topic (OVOS-MSG-1 §2.1.1).
 
-Both conditions apply to the initial set of skills only, and only to
-reaching readiness the first time. A skill installed, upgraded or
-reloaded afterwards **MUST NOT** make the orchestrator unready, and
-neither does a pipeline absorbing what that skill registers.
+The **roster** of an orchestrator is the set of `component_id` values
+of the participants it waits for. The roster is deployment
+configuration. A deployment with no skill loader and no further
+participant has an empty roster, and condition 2 is then true.
 
-A deployment with no component that loads skills has nothing to wait
-for here.
+A participant states its own readiness, and only that. The
+orchestrator learns the readiness of a roster member from the answers
+of that member to the readiness query, and from no other source. The
+orchestrator:
+
+- **MUST** send the query itself, and repeat it until every roster
+  member has reported that it is ready. A participant that finished
+  its load before the orchestrator started sent no Message the
+  orchestrator received, and the query is how the orchestrator learns
+  its state;
+- **MUST** use the most recent answer it received from each roster
+  member since the orchestrator started;
+- **MUST NOT** count a roster member as ready when it has no answer
+  from that member. No answer means that the state of the member is
+  not known. It does not mean that the member is ready, and it does
+  not mean that the member is absent;
+- **MUST** ignore an answer whose `component_id` is not on its
+  roster when it evaluates condition 2.
+
+The interval between queries is implementation-defined.
+
+A skill loader is ready when each skill of its initial set has
+finished loading or has failed to load. A skill has finished loading
+when it has emitted its registrations and its `ovos.skill.loaded`
+announcement (OVOS-INTENT-4 §8.6). A skill loader **MUST NOT** report
+that it is ready while a skill it hosts is emitting registrations,
+the re-emission of OVOS-INTENT-4 §10 included. The initial set is the
+set of skills the loader starts with. A skill that the loader
+installs, upgrades or reloads later is not part of it.
+
+A pipeline plugin that has received registrations and has not yet
+absorbed them is loading (§2), so condition 1 keeps the orchestrator
+not ready until the intents of the initial skills can be matched.
+
+### 2.2 Readiness is latched
+
+When the orchestrator is ready, it stays ready until its process
+stops. None of the following makes it not ready again:
+
+- a pipeline plugin that absorbs later registrations;
+- a skill that is installed, upgraded or reloaded;
+- a roster member that later reports that it is not ready, or that
+  stops answering, for example a skill loader that restarts.
+
+Each participant reports its own current state. A skill loader that
+restarts answers the readiness query with `ready: false` until its
+load is complete, and the answer of the orchestrator does not change.
+A consumer that needs the state of the skill loader reads the answer
+of the skill loader.
+
+Readiness is state of the orchestrator process. It is not stored on
+the bus (OVOS-SESSION-2 §2.1). An orchestrator that restarts is not
+ready, and it reaches readiness again by the two conditions of §2.
 
 ## 3. Gating the utterance lifecycle
 
@@ -163,7 +209,97 @@ not know **MUST** still treat the Message as the end marker of its
 utterance. The absence of `error` says only that the orchestrator did
 not decline the utterance; it does not say that a handler ran.
 
-## 4. Conformance
+## 4. The readiness query
+
+Readiness is read with a query. The query follows the broadcast-query
+and scatter-response pattern of OVOS-TRANSFORM-1 §6: a requester
+broadcasts one question, and each readiness participant answers for
+itself. No participant holds the state of another, and no topic
+pushes readiness at a consumer.
+
+### 4.1 Topics
+
+| Topic | Direction | Carries |
+|-------|-----------|---------|
+| `ovos.ready.query` | requester → broadcast | empty payload |
+| `ovos.ready.query.response` | participant → requester | the readiness of the answering participant (§4.2) |
+
+Both are static topics (OVOS-MSG-1 §2.1.1). The answering participant
+is named in the payload.
+
+A readiness participant **MUST** subscribe to `ovos.ready.query` and
+**MUST** answer each query it receives, whatever its state. A
+participant that is not ready answers that it is not ready. It does
+not stay silent: silence is how a consumer detects a participant that
+is not running.
+
+The participant **MUST** derive the answer from the query through
+the `response` derivation (OVOS-MSG-1 §5.3). The answer then travels
+back to the requester through any layer-2 transport, on the topic and
+with the routing that every other query answer of this family uses.
+An answer that says "not ready" uses the same topic and the same
+derivation as an answer that says "ready".
+
+The answer does not depend on the session of the query. Readiness is
+not session state, and a participant gives the same answer to every
+requester.
+
+### 4.2 Response payload
+
+```json
+{
+  "component_id": "skills",
+  "ready": false,
+  "reason": "loading",
+  "pending": ["music.skill", "weather.skill"]
+}
+```
+
+| Field | Type | Required | Meaning |
+|-------|------|----------|---------|
+| `component_id` | string | yes | The participant that answers (§2.1). |
+| `ready` | boolean | yes | `true` when the participant is ready, `false` when it is not. For the orchestrator, `true` means that it serves utterances and `false` means that it declines them (§3). |
+| `reason` | string | when `ready` is `false` | Why the participant is not ready. `"loading"`: its initial load is in progress. |
+| `pending` | array of strings | no | The identifiers of what the participant still waits for: a `pipeline_id`, a `skill_id` or a `component_id`. |
+| `failed` | array of strings | no | The identifiers of what failed to load and is not in service: a `pipeline_id` or a `skill_id`. |
+
+`reason` **MUST** be absent when `ready` is `true`. An absent
+`pending` or `failed` means that the participant does not report the
+list. It does not mean that the list is empty; a participant that
+reports an empty list sends `[]`. A consumer **MUST NOT** require
+either list.
+
+The identity of the answering participant is the payload
+`component_id`. A consumer **MUST NOT** take it from `source` or from
+another derivation key, which carry no identity for the answering
+component (OVOS-MSG-1 §5.2).
+
+A participant reports facts it knows. It **MUST NOT** report `ready:
+true` for a load it has not completed, and it **MUST NOT** report the
+state of another participant as its own.
+
+### 4.3 Pull-query is the source of truth
+
+A consumer that needs the readiness of a participant **MUST** send
+the query. It **MUST NOT** assume that an earlier Message reached it:
+the bus has no catch-up channel, and a consumer that starts after a
+participant became ready received nothing.
+
+A consumer reads the answers that arrive on
+`ovos.ready.query.response` within a window of its own choice. There
+is no completeness signal. No answer from a participant means that
+its state is not known: a consumer **MUST NOT** read a missing answer
+as "ready", and a consumer that needs every participant keeps its own
+roster and times out the ones that do not answer (OVOS-TRANSFORM-1
+§6).
+
+When its `ready` value changes, a participant **MAY** emit one
+`ovos.ready.query.response` Message that no query asked for, with the
+payload of §4.2. A consumer that is already subscribed then learns the
+change without a new query. A consumer **MUST NOT** rely on that
+Message, and a participant that never emits it is conformant.
+
+## 5. Conformance
 
 A conforming orchestrator:
 
