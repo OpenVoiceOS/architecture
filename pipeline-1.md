@@ -119,7 +119,9 @@ opaque `pipeline_id` — an arbitrary, deployment-unique string. The
 orchestrator loads some number of plugins at startup; how it
 discovers and instantiates them is a deployment concern. Each
 plugin exposes one operation to the orchestrator (§4) and is
-otherwise a black box.
+otherwise a black box. A plugin also gives its loading state to the
+orchestrator that hosts it (OVOS-READY-1 §2); that state serves boot
+readiness and places no limit on `match`.
 
 ---
 
@@ -1821,6 +1823,8 @@ from the hosting process.
   (§4.3, OVOS-INTENT-1 §5.6);
 - bear a `pipeline_id` distinct from any other loaded plugin's
   id (§3);
+- give its true loading state to the orchestrator that hosts it
+  (§2, OVOS-READY-1 §2);
 - **respond** to every `ovos.pipeline.<own_pipeline_id>.intents.list`
   query with a §10.2 response payload describing its currently-loaded
   intent set (§10.4) — pull-query is the source of truth that
