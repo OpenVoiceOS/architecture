@@ -681,8 +681,8 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 - §8.5, §8.6, §10, §12, See also — the "readiness announcement" is
   renamed the "cold-start announcement", and §10 states that it is not
-  the readiness of OVOS-READY-1 and precedes it. Editorial: no
-  requirement and no wire surface changes.
+  the readiness of OVOS-READY-1 and that an orchestrator sends it
+  before it is ready to serve utterances. No wire surface changes.
 - §6.1 — `required_keywords`, an optional array of slot-free keywords on
   the `ovos.intent.register.template` payload and the mirror of
   `blacklist`. A producer derives it from the paired `.required` (INTENT-2
@@ -1287,10 +1287,7 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
--- §3.2 — the `session_id` signal example names `ovos.utterance.speak`
-  and `ovos.utterance.handled` only for an utterance that named no
-  `source`, in step with §4.2.3. Editorial: no requirement changes.
- §3.2 — the `session_id` NAT, where a bridge performs it, is
+- §3.2 — the `session_id` NAT, where a bridge performs it, is
   **total**: the bridge MUST map every inbound `session_id` to a
   hub-side identifier, including the reserved `"default"` and the
   omitted and empty forms that resolve to it, unless a layer-2 grant

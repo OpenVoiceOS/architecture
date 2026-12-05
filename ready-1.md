@@ -132,7 +132,10 @@ orchestrator:
   not a roster answer, whatever `component_id` it carries: the roster
   names the participants of this deployment only. This specification
   gives the orchestrator no means to tell such an answer apart (§7);
-  the layer-2 boundary keeps it off the local bus (OVOS-MSG-1 §3.4).
+  the layer-2 boundary of the deployment is what keeps it off the
+  local bus (OVOS-MSG-1 §3.4). A deployment **SHOULD** keep a
+  readiness answer of a participant of another deployment off its
+  bus, at that boundary.
 
 The interval between queries is implementation-defined.
 
@@ -464,8 +467,7 @@ defines it.
 - count no roster member as ready without an answer from that member
   (§2.1);
 - ignore an answer whose `component_id` is not on its roster when it
-  evaluates its own readiness, and count no answer from a participant
-  of another deployment as a roster answer (§2.1);
+  evaluates its own readiness (§2.1);
 - stay ready, when it is ready, until its process stops (§2.2);
 - bound its initial load by a readiness bound, and at expiry treat
   each pipeline plugin that has not finished loading as failed to
@@ -558,6 +560,8 @@ defines it.
   of each roster member (§2.3);
 - put on the roster only a component without which no utterance can
   be served (§2.1);
+- keep a readiness answer of a participant of another deployment off
+  its bus, at its layer-2 boundary (§2.1, §7);
 - give the skill loader the `component_id` `skills` (§2.1).
 
 ---
