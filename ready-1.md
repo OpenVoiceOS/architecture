@@ -457,6 +457,8 @@ defines it.
 - be ready only when each pipeline plugin it loads is loaded or has
   failed to load, and each roster member reports that it is ready
   (§2);
+- send the cold-start announcement of OVOS-INTENT-4 §10 before its
+  first readiness query (§2.1);
 - send the readiness query, repeat it while it is not ready, and use
   the most recent answer of each member since its own start (§2.1);
 - count no roster member as ready without an answer from that member
@@ -518,14 +520,19 @@ defines it.
 ### A **readiness participant** **MAY**:
 
 - emit an unrequested `ovos.ready.query.response` when its `ready`
-  value changes (§4.3).
+  value changes (§4.3);
+- put in service a unit whose load finishes after the readiness
+  bound, and then remove it from `failed` (§2.3).
 
 ### A **skill loader** **MUST**:
 
 - meet every obligation of a readiness participant;
 - report that it is ready only when each skill of its initial set
   has finished loading or has failed to load, and no skill it hosts
-  is emitting registrations (§2.1).
+  is emitting registrations (§2.1);
+- when it implements the re-emission of OVOS-INTENT-4 §10, report
+  that it is not ready from the moment it observes the cold-start
+  announcement until that re-emission has ended (§2.1).
 
 ### A **pipeline plugin** **MUST**:
 
