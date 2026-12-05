@@ -91,13 +91,6 @@ participant every deployment with skills has: an utterance for a
 skill that has not registered is matched to another skill, or to
 nothing.
 
-A roster member that never reports that it is ready keeps the
-orchestrator from serving any utterance (§2.3). A deployment
-**SHOULD** therefore put on the roster only a component without which
-no utterance can be served. An audio output service, a listener or a
-GUI service belongs on the roster only when the deployment cannot
-serve an utterance without it.
-
 A participant has a **`component_id`**: an opaque, non-empty string,
 unique among the participants of the deployment. The identifier
 appears in payloads only, never in a topic (OVOS-MSG-1 §2.1.1). The
@@ -108,6 +101,13 @@ The **roster** of an orchestrator is the set of `component_id` values
 of the participants it waits for. The roster is deployment
 configuration. A deployment with no skill loader and no further
 participant has an empty roster, and condition 2 is then true.
+
+A roster member that never reports that it is ready keeps the
+orchestrator from serving any utterance (§2.3). A deployment
+**SHOULD** therefore put on the roster only a component without which
+no utterance can be served. An audio output service, a listener or a
+GUI service belongs on the roster only when the deployment cannot
+serve an utterance without it.
 
 A participant states its own readiness, and only that. The
 orchestrator learns the readiness of a roster member from the answers
