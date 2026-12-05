@@ -1571,7 +1571,10 @@ received, per MSG-1 §5 derivation semantics. This carries
 the output layer (dialog-transformer chain OVOS-TRANSFORM-1 §3.5,
 TTS, delivery) can read the session and attribute the response
 without additional wire fields. An `ovos.utterance.speak`
-Message that does not derive from a dispatch is non-conformant.
+Message that does not derive from a dispatch is non-conformant, with
+one exception: the orchestrator's decline of an utterance that arrives
+before it is ready (OVOS-READY-1 §3) derives from the entry-topic
+Message (§9.1), because no handler was dispatched.
 
 **Multiplicity and ordering.** A handler **MAY** emit zero or more
 `ovos.utterance.speak` Messages. Zero is permitted — a handler that
