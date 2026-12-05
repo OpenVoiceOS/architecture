@@ -20,7 +20,8 @@ The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 This specification defines:
 
 - when the orchestrator is **ready** (§2): every configured pipeline
-  is able to match intents, and the skills have been registered;
+  is able to match intents, the initial skills have finished loading,
+  and what they registered can be matched;
 - the **lifecycle gate** (§3): what the orchestrator does with an
   utterance until it is ready.
 
@@ -34,7 +35,7 @@ because more intents are registered later; it keeps serving what it
 had and gains the new intents when it has absorbed them.
 
 The orchestrator is **ready** once every configured pipeline is
-loaded and the skills it routes to have been registered (§2.2).
+loaded and the skills it routes to have been registered (§2.1).
 Readiness is reached once and is not lost: a pipeline gaining intents
 or a skill being installed later does not make the orchestrator
 unready.
@@ -58,9 +59,18 @@ learns this is implementation-defined, but it **MUST** be able to
 learn it when it starts after that load already finished, rather than
 wait for a notification sent before it was listening.
 
-This applies to the initial set of skills only. A skill installed,
-upgraded or reloaded afterwards **MUST NOT** make the orchestrator
-unready.
+A skill that has finished loading has registered its intents, but a
+pipeline can still be absorbing them (§2): until it has, an utterance
+for that skill is matched as if the skill were absent. The
+orchestrator therefore **MUST NOT** be ready until the intents the
+initial skills registered are available for matching in every
+pipeline they were registered with. How the orchestrator learns this
+is implementation-defined.
+
+Both conditions apply to the initial set of skills only, and only to
+reaching readiness the first time. A skill installed, upgraded or
+reloaded afterwards **MUST NOT** make the orchestrator unready, and
+neither does a pipeline absorbing what that skill registers.
 
 A deployment with no component that loads skills has nothing to wait
 for here.
@@ -69,7 +79,10 @@ for here.
 
 Until the orchestrator is ready (§2), it **MUST NOT** run the pipeline
 loop (OVOS-PIPELINE-1 §6) for an incoming `ovos.utterance.handle`
-(§9.1). It **MUST** instead:
+(§9.1) that would otherwise enter the lifecycle. A Message dropped for
+a malformed `session` carrier (OVOS-SESSION-1 §2.5) is dropped first,
+ready or not: it gets no response and no end marker. For every other
+utterance the orchestrator **MUST** instead:
 
 1. respond with either a short "still starting" dialog on
    `ovos.utterance.speak` (§9.6) or a non-verbal error sound on
@@ -95,7 +108,15 @@ The response of step 1 and the end marker of step 3 are derived from
 the entry-topic Message (OVOS-MSG-1 §5), so they carry its
 `context.session`. No handler was dispatched: the dialog is the one
 `ovos.utterance.speak` that does not derive from a dispatch
-(OVOS-PIPELINE-1 §9.6), and it carries no `context.skill_id`.
+(OVOS-PIPELINE-1 §9.6). The orchestrator is its author, not a skill,
+so it sets no `context.skill_id` and **MUST** remove one inherited
+from the entry-topic Message; otherwise the output layer would
+attribute the decline to that skill.
+
+An error sound reaches nobody in a deployment with no audio output
+(OVOS-PIPELINE-1 §9.6). There the `context.error` on the end marker is
+what a client has to go on; how it shows the user that the assistant
+is still starting is the client's choice.
 
 A caller gets a prompt response either way, and it says why, rather
 than guessing from silence or risking a wrong match.
@@ -111,11 +132,12 @@ utterance without running the pipeline loop. It defines one value,
 
 A conforming orchestrator:
 
-- is not ready while a configured pipeline is loading or while any
-  of the initial skills is still loading (§2, §2.1);
+- is not ready while a configured pipeline is loading, while any of
+  the initial skills is still loading, or while what they registered
+  cannot yet be matched (§2, §2.1);
 - once ready, stays ready (§2);
 - never runs the pipeline loop while not ready, substituting the
-  decline of §3;
+  decline of §3 for every utterance that would enter the lifecycle;
 - resumes ordinary matching as soon as it is ready.
 
 A conforming pipeline does not answer a `match` call with partial

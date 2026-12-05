@@ -34,8 +34,8 @@ specifications.
 ### 1
 
 - New. Specifies when the orchestrator is ready: every configured
-  pipeline is loaded and the initial skills have finished loading (§2,
-  §2.1). Readiness is reached once and is not lost. Until then an
+  pipeline is loaded, the initial skills have finished loading, and
+  what they registered can be matched (§2, §2.1). Readiness is reached once and is not lost. Until then an
   utterance does not enter the pipeline loop: the orchestrator answers
   with a localized dialog or an error sound, marks the response and the
   end marker with `context.error` = `ovos.ready.not_ready` (§3.1), and
