@@ -207,7 +207,8 @@ When its bound expires, a participant **MUST** do the following:
   when the last such member reports that it is ready.
 
 A participant that has no roster is therefore ready when its bound
-expires, at the latest. An orchestrator with a roster is ready by
+expires, at the latest, except while a skill it hosts emits
+registrations (§2.1). An orchestrator with a roster is ready by
 then, or it answers `ready: false` with `reason: "timeout"` and the
 identifiers it waits for.
 
@@ -362,7 +363,7 @@ requester.
 |-------|------|----------|---------|
 | `component_id` | string | yes | The participant that answers (§2.1). |
 | `ready` | boolean | yes | `true` when the participant is ready, `false` when it is not. For the orchestrator, `true` means that it serves utterances and `false` means that it declines them (§3). |
-| `reason` | string | when `ready` is `false` | Why the participant is not ready. `"loading"`: its initial load is in progress and its readiness bound has not expired. `"timeout"`: its readiness bound expired and a roster member it waits for has not reported that it is ready (§2.3). |
+| `reason` | string | when `ready` is `false` | Why the participant is not ready. `"loading"`: the participant is loading or emitting registrations. `"timeout"`: its readiness bound expired and a roster member it waits for has not reported that it is ready (§2.3). |
 | `pending` | array of strings | no | The identifiers of what the participant still waits for: a `pipeline_id`, a `skill_id` or a `component_id`. |
 | `failed` | array of strings | no | The identifiers of what failed to load and is not in service: a `pipeline_id` or a `skill_id`. |
 
@@ -371,6 +372,11 @@ absent when `ready` is `true`. A participant that answers with
 `reason: "timeout"` **MUST** send `pending` with the identifier of each
 roster member it waits for. A participant **MUST** send `failed` while
 a unit it abandoned at its readiness bound is not in service (§2.3).
+
+This version defines two values of `reason`. A consumer that reads a
+`reason` it does not know **MUST** treat the participant as not
+ready.
+
 An absent `pending` or `failed` means that the participant does not
 report the list. It does not mean that the list is empty; a
 participant that reports an empty list sends `[]`. A consumer **MUST
@@ -508,6 +514,8 @@ defines it.
   `component_id` (§4.2);
 - read no answer as "not known", never as "ready" (§4.3);
 - not require `pending` or `failed` (§4.2);
+- treat a participant that answers with a `reason` it does not know
+  as not ready (§4.2);
 - treat an `ovos.utterance.handled` Message with an `error` value it
   does not know as the end marker of its utterance (§3.1).
 
