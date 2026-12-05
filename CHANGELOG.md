@@ -29,6 +29,20 @@ specifications.
   narrower window, or keep one part of the mechanism. A record that states
   no window takes the one cycle.
 
+## OVOS-READY-1 — Boot Readiness and the Utterance Lifecycle
+
+### 1
+
+- New. Specifies when the orchestrator is ready: every configured
+  pipeline is loaded, the initial skills have finished loading, and
+  what they registered can be matched (§2, §2.1). Readiness is reached once and is not lost. Until then an
+  utterance does not enter the pipeline loop: the orchestrator answers
+  with a localized dialog or an error sound, marks the response and the
+  end marker with `context.error` = `ovos.ready.not_ready` (§3.1), and
+  emits `ovos.utterance.handled` (§3). No shipped orchestrator does
+  this: ovos-core runs the pipeline loop for an utterance that arrives
+  while pipelines and skills are still loading.
+
 ## OVOS-SCHEDULER-1 — Scheduled Events
 
 ### 1
@@ -1190,6 +1204,13 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
+- §9.6 — one exception to "an `ovos.utterance.speak` that does not
+  derive from a dispatch is non-conformant": the orchestrator's
+  not-ready decline (OVOS-READY-1 §3) derives from the entry-topic
+  Message, since no handler was dispatched.
+- §6.4, §9.5 — a sixth terminal path: an utterance declined because
+  the orchestrator is not ready (OVOS-READY-1 §3) ends with
+  `ovos.utterance.handled` like the other five.
 - §9.7 (new) — `ovos.policy.denied`, a broadcast diagnostic the
   orchestrator MAY emit when a candidate Match is dropped for a
   `blacklisted_*` reason (§5.2–§5.4); payload `field` and `value`, session
