@@ -138,6 +138,49 @@ Readiness is state of the orchestrator process. It is not stored on
 the bus (OVOS-SESSION-2 §2.1). An orchestrator that restarts is not
 ready, and it reaches readiness again by the two conditions of §2.
 
+### 2.3 The readiness bound
+
+A load that never finishes must not leave the deployment declining
+utterances with no explanation. Each readiness participant, the
+orchestrator included, **MUST** bound its initial load by a time, the
+**readiness bound**, that it counts from its own start. The bound is
+deployment configuration, set for each participant. The
+**RECOMMENDED** default is **300 s**. A deployment **SHOULD** set the
+bound of the orchestrator at or above the bound of each roster
+member, so that a roster member reaches its own bound first.
+
+When its bound expires, a participant **MUST** do the following:
+
+- **Its own units.** A unit is one thing the participant loads
+  itself: a pipeline plugin for the orchestrator, a skill for a skill
+  loader. The participant treats each unit that has not finished
+  loading as failed to load. It stops waiting for the unit, names the
+  unit in `failed` (§4.2), and logs the unit and the bound. For the
+  orchestrator, the plugin is then not loaded and condition 1 of §2
+  is true for it. For a skill loader, the skill has failed to load
+  (§2.1). A unit whose load finishes after the bound **MAY** be put
+  in service; the participant then removes it from `failed`.
+- **Roster members.** The orchestrator stays not ready while a roster
+  member has not reported that it is ready. It does not assume that
+  the member finished: only the member can state that. From the
+  expiry of the bound the orchestrator answers the readiness query
+  with `reason: "timeout"` and names each such member in `pending`,
+  and it logs each one. It continues to query, and it becomes ready
+  when the last such member reports that it is ready.
+
+A participant that has no roster is therefore ready when its bound
+expires, at the latest. An orchestrator with a roster is ready by
+then, or it answers `ready: false` with `reason: "timeout"` and the
+identifiers it waits for.
+
+The outcome of a load that does not finish is always visible on the
+bus. Before the bound, the participant answers the query with
+`reason: "loading"`. After the bound, it answers with the unit in
+`failed`, or with `reason: "timeout"` and the member in `pending`. A
+running participant never answers a query with silence (§4.1). Each
+utterance that arrives while the orchestrator is not ready still gets
+its end marker with `error` (§3).
+
 ## 3. Gating the utterance lifecycle
 
 Until the orchestrator is ready (§2), it **MUST** decline each
@@ -276,11 +319,15 @@ requester.
 |-------|------|----------|---------|
 | `component_id` | string | yes | The participant that answers (§2.1). |
 | `ready` | boolean | yes | `true` when the participant is ready, `false` when it is not. For the orchestrator, `true` means that it serves utterances and `false` means that it declines them (§3). |
-| `reason` | string | when `ready` is `false` | Why the participant is not ready. `"loading"`: its initial load is in progress. |
+| `reason` | string | when `ready` is `false` | Why the participant is not ready. `"loading"`: its initial load is in progress and its readiness bound has not expired. `"timeout"`: its readiness bound expired and a roster member it waits for has not reported that it is ready (§2.3). |
 | `pending` | array of strings | no | The identifiers of what the participant still waits for: a `pipeline_id`, a `skill_id` or a `component_id`. |
 | `failed` | array of strings | no | The identifiers of what failed to load and is not in service: a `pipeline_id` or a `skill_id`. |
 
-`reason` **MUST** be absent when `ready` is `true`. An absent
+`reason` **MUST** be present when `ready` is `false` and **MUST** be
+absent when `ready` is `true`. A participant that answers with
+`reason: "timeout"` **MUST** send `pending` with the identifier of each
+roster member it waits for. A participant **MUST** send `failed` while
+a unit it abandoned at its readiness bound is not in service (§2.3). An absent
 `pending` or `failed` means that the participant does not report the
 list. It does not mean that the list is empty; a participant that
 reports an empty list sends `[]`. A consumer **MUST NOT** require
