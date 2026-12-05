@@ -8,7 +8,9 @@ requirement it places on the utterance lifecycle (OVOS-PIPELINE-1
 **MUST NOT** enter the pipeline loop at all.
 
 It builds on OVOS-PIPELINE-1 (the utterance lifecycle and pipeline
-plugin abstraction this spec gates).
+plugin abstraction this spec gates), OVOS-MSG-1 (derivation and
+`context` keys), OVOS-SESSION-1 (the response language) and
+OVOS-AUDIO-1 (the instant sound).
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 **RECOMMENDED** and **MAY** are used as in RFC 2119.
@@ -70,25 +72,40 @@ loop (OVOS-PIPELINE-1 §6) for an incoming `ovos.utterance.handle`
 (§9.1). It **MUST** instead:
 
 1. respond with either a short "still starting" dialog on
-   `ovos.utterance.speak` (§9.6) or a non-verbal error sound; the
-   choice is implementation-defined. A spoken dialog **MUST** be
+   `ovos.utterance.speak` (§9.6) or a non-verbal error sound on
+   `ovos.audio.play_sound` (OVOS-AUDIO-1 §4.2); the choice is
+   implementation-defined. A spoken dialog **MUST** be
    rendered in the language OVOS-SESSION-1 §3.2.3 gives for
    responses: `output_lang` when the session sets it, otherwise the
    utterance language resolved at intake (§3.2.7). An implementation
    with no localization for that language **MUST** play the error
    sound instead, never a dialog in some other language;
 2. carry the error identifier `ovos.ready.not_ready` in
-   `context.error` of whichever response step 1 sent, so a listener
-   can tell this reply apart from an ordinary one and knows why it was
-   declined;
-3. emit `ovos.utterance.handled` as it would for a normal utterance,
-   so a caller does not wait on a terminal event that never arrives;
+   `context.error` (§3.1) of the response step 1 sent and of the end
+   marker of step 3, so a listener on either can tell this decline
+   apart from an ordinary reply and knows why it happened;
+3. emit `ovos.utterance.handled` (§9.5) exactly once: the decline is
+   a terminal path like any other, so a caller does not wait on an
+   end marker that never arrives;
 4. produce none of the pipeline-loop side effects (§8's
    handler-lifecycle trio, `ovos.intent.matched` / `.unmatched`): none
    of them ran.
 
+The response of step 1 and the end marker of step 3 are derived from
+the entry-topic Message (OVOS-MSG-1 §5), so they carry its
+`context.session`. No handler was dispatched: the dialog is the one
+`ovos.utterance.speak` that does not derive from a dispatch
+(OVOS-PIPELINE-1 §9.6), and it carries no `context.skill_id`.
+
 A caller gets a prompt response either way, and it says why, rather
 than guessing from silence or risking a wrong match.
+
+### 3.1 `context.error`
+
+This specification defines the `context` key `error` (OVOS-MSG-1
+§2.3): a string that identifies why the orchestrator declined an
+utterance without running the pipeline loop. It defines one value,
+`ovos.ready.not_ready`.
 
 ## 4. Conformance
 

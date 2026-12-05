@@ -29,6 +29,20 @@ specifications.
   narrower window, or keep one part of the mechanism. A record that states
   no window takes the one cycle.
 
+## OVOS-READY-1 — Boot Readiness and the Utterance Lifecycle
+
+### 1
+
+- New. Specifies when the orchestrator is ready: every configured
+  pipeline is loaded and the initial skills have finished loading (§2,
+  §2.1). Readiness is reached once and is not lost. Until then an
+  utterance does not enter the pipeline loop: the orchestrator answers
+  with a localized dialog or an error sound, marks the response and the
+  end marker with `context.error` = `ovos.ready.not_ready` (§3.1), and
+  emits `ovos.utterance.handled` (§3). No shipped orchestrator does
+  this: ovos-core runs the pipeline loop for an utterance that arrives
+  while pipelines and skills are still loading.
+
 ## OVOS-SCHEDULER-1 — Scheduled Events
 
 ### 1
