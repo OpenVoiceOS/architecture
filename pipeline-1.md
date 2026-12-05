@@ -1007,7 +1007,7 @@ keyed on `session.session_id` (per OVOS-MSG-1 §5.4 —
 
 ### 6.4 Terminal events
 
-Every utterance terminates in exactly one of five ways, each
+Every utterance terminates in exactly one of six ways, each
 followed by the universal end-marker `ovos.utterance.handled`:
 
 | Outcome | Sequence of utterance-layer events |
@@ -1017,11 +1017,12 @@ followed by the universal end-marker `ovos.utterance.handled`:
 | Matched, handler timed out | `ovos.intent.matched` → dispatch + `start`/`error` with a timeout `exception` (§8.3) → `ovos.utterance.handled` |
 | No plugin matched | `ovos.intent.unmatched` → `ovos.utterance.handled` |
 | Cancelled by a transformer | `ovos.utterance.cancelled` → `ovos.utterance.handled` (see OVOS-TRANSFORM-1 §8.2) |
+| Declined, orchestrator not ready | `ovos.utterance.speak` or `ovos.audio.play_sound` → `ovos.utterance.handled` (see OVOS-READY-1 §3) |
 
 The three matched rows differ only in which handler-trio terminal
 event fires; they are one dispatch path with three endings. The
 "every utterance terminates with `ovos.utterance.handled`"
-invariant holds across all five paths, and §9.5 lists the same five.
+invariant holds across all six paths, and §9.5 lists the same six.
 
 ### 6.5 Long-running handlers and nested utterance lifecycles
 
@@ -1518,7 +1519,8 @@ ran and raised."
 The **universal end-marker** for an utterance. Emitted by the
 orchestrator on every terminal path — cancellation, no-match,
 matched-and-handler-completed, matched-and-handler-errored,
-matched-and-handler-timed-out.
+matched-and-handler-timed-out, declined-while-not-ready
+(OVOS-READY-1 §3).
 
 Broadcast. Payload **MAY** be empty.
 
