@@ -1531,7 +1531,10 @@ matched-and-handler-completed, matched-and-handler-errored,
 matched-and-handler-timed-out, declined-while-not-ready
 (OVOS-READY-1 §3).
 
-Broadcast. Payload **MAY** be empty. One payload field is defined,
+Derived so that it travels back to the emitter of the utterance
+(OVOS-MSG-1 §5.2): it carries that emitter in `destination` when the
+entry Message named a `source`, and is a broadcast otherwise. Payload
+**MAY** be empty. One payload field is defined,
 `error`, which is present only when the orchestrator declined the
 utterance because it was not ready (OVOS-READY-1 §3.1).
 

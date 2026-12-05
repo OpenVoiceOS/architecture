@@ -130,9 +130,10 @@ so each receives only messages addressed to it.
 **Secondary signal: `session_id`.** The bridge MAY also relay
 messages by matching `context.session.session_id` to a known
 participant, including messages whose `destination` is absent or
-does not match. This is useful for catching session-scoped broadcasts
-(e.g. `ovos.utterance.speak`, `ovos.utterance.handled`) that carry
-the participant's session but no explicit destination. A bridge that
+does not match. This is useful for catching session-scoped Messages
+that carry the participant's session but no explicit destination, as
+`ovos.utterance.speak` and `ovos.utterance.handled` do when the
+utterance they answer named no `source` (§4.2.3). A bridge that
 routes by `session_id` SHOULD also route by `destination`; the two
 signals are complementary, not alternatives.
 
