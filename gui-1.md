@@ -278,7 +278,7 @@ criterion (§3.1).
 | `SYSTEM_timer` | `end_time` (number, Unix seconds, *req*), `label` (string), `count_up` (boolean), `start_time` (number, Unix seconds) | A self-updating timer. `count_up` false counts down to `end_time`; true counts up from it. The backend derives the displayed value from the device clock — no polling by the producer. `start_time` is when a countdown began, so a backend that joins late can draw its progress. A count-up shows zero until `end_time`. A countdown past `end_time` shows the time elapsed since `end_time`, marked as expired. |
 | `SYSTEM_weather` | `current_temp` (number, *req*), `min_temp` (number), `max_temp` (number), `unit` (string: `C` \| `F`), `condition` (string, *req*), `condition_code` (string, enumerated below), `icon` (string), `location` (string), `forecast` (array of `{time (number, Unix seconds, req), period_seconds (number), min_temp, max_temp, condition_code}`) | A weather summary card. `unit` applies to every temperature in the card, `forecast` included; when it is omitted the backend assumes the unit of its own locale. `condition` is display text; `condition_code` is the key a backend styles the condition from. `icon` is an optional producer-supplied override image (§3.3). `forecast` lists later periods in time order, each `time` the start of its period in Unix seconds (UTC) and `period_seconds` its length; a backend renders the entries it can show or ignores the key (§6.5). |
 | `SYSTEM_map` | `latitude` (number, WGS-84, *req*), `longitude` (number, WGS-84, *req*), `zoom` (number, 1–20), `label` (string) | A geographic location; the backend chooses the map provider. |
-| `SYSTEM_face` | `sleeping` (boolean) | An avatar face. `sleeping` true is the resting/closed-eyes state, false the awake state. For backends that render a character rather than a screen layout. |
+| `SYSTEM_face` | `sleeping` (boolean), `expression` (string), `gaze` (string) | An avatar face. `sleeping` true is the resting/closed-eyes state, false the awake state. `expression` and `gaze` take the names and fallbacks of the face cues (§5.5) and hold while the page shows; a face cue may change them for a moment. For backends that render a character rather than a screen layout. |
 
 `condition` is free, localised text and `icon` is an image the
 producer chose, so neither lets a backend style a condition once for
@@ -714,6 +714,88 @@ Message (§7.2). The notification topics are status topics, not GUI
 Messages, so §4.1 does not apply to them: the context need not name
 a `skill_id`.
 
+### 5.5 Face cues
+
+A face cue asks a face to show a feeling, make a short move, or look
+somewhere. It is for a render backend that draws a face: the
+listening, thinking and speaking face of §5.3, or `SYSTEM_face`
+(§3.4). Like a notification, a cue does not activate a namespace and
+does not replace what a session shows, so an application can make the
+face react while its own page is on the screen. Any component **MAY**
+emit the topic below. A GUI service **SHOULD** deliver it to every
+adapter as a status event, with `event_name` set to the topic and
+`data` unchanged (§5.3). A face cue is per-session: a render backend
+**MAY** deliver it only to the clients of its `session_id`.
+
+| Topic | `data` | Meaning |
+|-------|--------|---------|
+| `ovos.face.cue` | the fields below | Show an expression, make a gesture, or look in a direction. |
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `expression` | string, or array of strings | The expression to hold, from the vocabulary below. An array lists the producer's own alternatives in order of preference; the backend shows the first it can draw. |
+| `gesture` | string | A move made once, from the vocabulary below. |
+| `side` | string: `left` \| `right` | Which eye, for `wink`. `left` is the default. |
+| `gaze` | string: `centre` \| `left` \| `right` \| `up` \| `down` \| `up_left` \| `up_right` \| `down_left` \| `down_right` | Where the eyes look. Directions are the face's own: `left` is the viewer's left. |
+| `duration_ms` | number, ms | How long `expression` and `gaze` hold before the face returns to `neutral` and `centre`. When omitted they hold until the next cue changes them. |
+
+A cue carries at least one of `expression`, `gesture` and `gaze`.
+Fields it omits leave that part of the face as it is. An expression
+of `neutral` and a gaze of `centre` end a held cue.
+
+#### Expressions
+
+An expression is a feeling the face holds. Each name has a fallback:
+a backend that shows face cues and cannot draw an expression **MUST**
+show its fallback, and that one's fallback in turn, down to
+`neutral`. A face with few expressions still reacts in the right
+direction, and a producer can use the whole vocabulary without
+knowing which backend draws it.
+
+| Expression | Meaning | Fallback |
+|------------|---------|----------|
+| `neutral` | The face at rest. | — |
+| `happy` | Pleased, glad. | `neutral` |
+| `sad` | Disappointed, sorry. | `neutral` |
+| `surprised` | Eyes wide; something unexpected. | `neutral` |
+| `sleepy` | Eyes half closed. | `neutral` |
+| `thinking` | Working out an answer. | `neutral` |
+| `pondering` | Thoughtful, considering; calmer than `thinking`. | `thinking` |
+| `confused` | Did not understand. | `thinking` |
+| `skeptical` | Doubtful, unconvinced. | `confused` |
+| `waiting` | Waiting for the user, attentive. | `neutral` |
+| `working` | Busy with a longer task. | `thinking` |
+
+An array in `expression` is tried first, in order, and the fallback
+chain of its last entry after it. A name a backend does not recognise
+counts as one it cannot draw. A backend **MUST NOT** fail on an
+unknown name.
+
+#### Gestures
+
+A gesture is a move made once; the face then returns to the
+expression and gaze it held. A gesture has a fallback like an
+expression; a gesture with no fallback is skipped.
+
+| Gesture | Meaning | Fallback |
+|---------|---------|----------|
+| `blink` | Both eyes close and open. | — |
+| `wink` | One eye, named by `side`, closes and opens. | `blink` |
+| `roll_eyes` | The eyes roll up and round. | a short `gaze` of `up` |
+| `cross_eyed` | The eyes turn in towards each other. | — |
+
+A gaze a backend cannot draw falls back to its horizontal part
+(`up_left` to `left`), then to `centre`.
+
+#### Precedence
+
+Speech comes first: while the face speaks, the mouth follows the
+mouth-shape signal (§5.3) and an expression shapes the eyes only,
+where the backend can separate them. The attention states of §5.3
+otherwise combine with a cue as the backend chooses. A backend under
+reduced motion **MAY** show a gesture as a still or skip it. A
+backend **MAY** ignore face cues; one that draws no face does.
+
 ---
 
 ## 6. The adapter contract
@@ -1076,7 +1158,8 @@ layer-2 trust-boundary concern as the producing namespace (§4.1).
 - keep the most recent Message on each ambient topic and deliver it
   to every adapter as a status event (§6.9.1);
 - deliver `ovos.notification.set` and `ovos.notification.clear` to
-  every adapter as status events (§5.4).
+  every adapter as status events (§5.4);
+- deliver `ovos.face.cue` to every adapter as a status event (§5.5).
 
 ### 8.4 A conforming adapter MUST
 
@@ -1118,7 +1201,9 @@ layer-2 trust-boundary concern as the producing namespace (§4.1).
 - re-read state from the GUI service's query surface, where the
   service offers one, rather than cache the `data` map (§6.6, §6.7);
 - style a weather condition from `condition_code` when it is present
-  (§3.4).
+  (§3.4);
+- where it draws a face, show a face cue's expression, gesture and
+  gaze, and the fallback of each it cannot draw (§5.5).
 
 ### 8.6 Non-goals
 
