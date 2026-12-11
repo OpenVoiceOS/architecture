@@ -820,6 +820,20 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 1
 
+- §5.5 (new) — face cues. `SYSTEM_face` could only be awake or
+  asleep, and nothing let an application make a face react while its
+  own page showed. A new topic, `ovos.face.cue` (`expression`,
+  `gesture`, `side`, `gaze`, `duration_ms`), MAY be emitted by any
+  component, and the GUI service SHOULD deliver it to every adapter
+  as a status event, per-session. The section defines eleven
+  expressions and four gestures, each with a fallback, so a backend
+  that cannot draw one MUST show the next it can, down to `neutral`;
+  a producer MAY list its own alternatives. Speech keeps the mouth.
+  `SYSTEM_face` gains `expression` and `gaze` with the same names.
+  §8.3a gains the service row and §8.5 the adapter row;
+  `appendix/divergences.md` §5.7 maps the Mark 1 `enclosure.eyes.*`
+  and `enclosure.mouth.*` topics. The class stays 1: the topic and
+  keys are new and optional.
 - §5.4 (new) — notifications. The specification had no way to show a
   short message without taking over the screen: a template activates
   a namespace, and §6.9.1 carries only a count. Two new topics,

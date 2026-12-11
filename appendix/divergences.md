@@ -702,6 +702,23 @@ the page it shows (`ovos-gui` `namespace.py`
 A GUI service MAY read both predecessors for one stable release cycle
 (VERSIONING.md).
 
+#### Face cues (GUI-1, draft)
+
+`EnclosureAPI` in `ovos-bus-client` emits the predecessors for the
+Mark 1 faceplate. They are commands to that hardware; a face cue says
+what the face should express and leaves the drawing to the backend.
+
+| Predecessor topic | Replacement | Notes |
+|--------------|---------------|-------|
+| `enclosure.eyes.blink` (`side`: `r` \| `l` \| `b`) | `ovos.face.cue` with `gesture: "blink"`, or `"wink"` and `side` | GUI-1 §5.5. `b` (both) is `blink`. |
+| `enclosure.eyes.look` (`side`: `r` \| `l` \| `u` \| `d` \| `c`) | `ovos.face.cue` with `gaze` | `r`, `l`, `u`, `d`, `c` become `right`, `left`, `up`, `down`, `centre`. |
+| `enclosure.eyes.narrow` | `ovos.face.cue` with `expression: "skeptical"` | |
+| `enclosure.mouth.smile` | `ovos.face.cue` with `expression: "happy"` | |
+| `enclosure.mouth.think` | `ovos.face.cue` with `expression: "thinking"` | |
+| `enclosure.eyes.color`, `.spin`, `.fill`, `.setpixel`, `enclosure.mouth.text`, `.display` | — | Hardware drawing commands with no successor: the backend owns colours and pixels. |
+
+A producer MAY emit both for one stable release cycle (VERSIONING.md).
+
 #### Notifications (GUI-1, draft)
 
 `GUIInterface.show_notification` in `ovos-bus-client` emits the
