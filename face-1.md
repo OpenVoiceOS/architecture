@@ -116,9 +116,9 @@ A face backend hears the signals in one of two ways:
 - **Through the display.** A render backend of OVOS-GUI-1 that draws a
   face receives the same topics as status events from the GUI service
   (OVOS-GUI-1 §5.3, §5.5), with `event_name` the topic and `data`
-  unchanged. It is a face backend for the faces it draws: the
-  listening, thinking and speaking face of its resting display, and
-  `SYSTEM_face`.
+  unchanged. It is a face backend for the face it draws, usually its
+  resting display (OVOS-GUI-1 §6.9). No GUI template shows a face: the
+  face is not a page an application shows.
 
 Both are face backends in full: this specification makes no
 difference between them.

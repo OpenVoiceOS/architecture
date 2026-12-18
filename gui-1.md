@@ -278,7 +278,6 @@ criterion (§3.1).
 | `SYSTEM_timer` | `end_time` (number, Unix seconds, *req*), `label` (string), `count_up` (boolean), `start_time` (number, Unix seconds) | A self-updating timer. `count_up` false counts down to `end_time`; true counts up from it. The backend derives the displayed value from the device clock — no polling by the producer. `start_time` is when a countdown began, so a backend that joins late can draw its progress. A count-up shows zero until `end_time`. A countdown past `end_time` shows the time elapsed since `end_time`, marked as expired. |
 | `SYSTEM_weather` | `current_temp` (number, *req*), `min_temp` (number), `max_temp` (number), `unit` (string: `C` \| `F`), `condition` (string, *req*), `condition_code` (string, enumerated below), `icon` (string), `location` (string), `forecast` (array of `{time (number, Unix seconds, req), period_seconds (number), min_temp, max_temp, condition_code}`) | A weather summary card. `unit` applies to every temperature in the card, `forecast` included; when it is omitted the backend assumes the unit of its own locale. `condition` is display text; `condition_code` is the key a backend styles the condition from. `icon` is an optional producer-supplied override image (§3.3). `forecast` lists later periods in time order, each `time` the start of its period in Unix seconds (UTC) and `period_seconds` its length; a backend renders the entries it can show or ignores the key (§6.5). |
 | `SYSTEM_map` | `latitude` (number, WGS-84, *req*), `longitude` (number, WGS-84, *req*), `zoom` (number, 1–20), `label` (string) | A geographic location; the backend chooses the map provider. |
-| `SYSTEM_face` | `sleeping` (boolean) | An avatar face. `sleeping` true is the resting/closed-eyes state, false the awake state. For backends that render a character rather than a screen layout. A backend that draws it is a face backend (OVOS-FACE-1 §3.2): the face follows the assistant's states and shows face cues (§5.5). |
 
 `condition` is free, localised text and `icon` is an image the
 producer chose, so neither lets a backend style a condition once for
@@ -719,9 +718,11 @@ a `skill_id`.
 The assistant's face is specified on its own, in OVOS-FACE-1: what it
 follows, the face cues a component emits to make it react
 (`ovos.face.cue`), their fallbacks and precedence. A render backend
-that draws a face — the listening, thinking and speaking face of §5.3
-or `SYSTEM_face` (§3.4) — is one kind of face backend
+that draws a face — the listening, thinking and speaking face of §5.3,
+usually as its resting display (§6.9) — is one kind of face backend
 (OVOS-FACE-1 §3.2), and hears the topics through the GUI service.
+There is no face template: an application that wants the face back
+closes its page, and the resting display shows it.
 
 A GUI service **SHOULD** deliver `ovos.face.cue` to every adapter as a
 status event, with `event_name` set to the topic and `data` unchanged

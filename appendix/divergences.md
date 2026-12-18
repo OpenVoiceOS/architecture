@@ -719,6 +719,18 @@ what the face should express and leaves the drawing to the backend.
 
 A producer MAY emit both for one stable release cycle (VERSIONING.md).
 
+#### `SYSTEM_face` (GUI-1, draft)
+
+GUI-1 §3.4 no longer has `SYSTEM_face`. A producer that showed it to
+put the face on the screen closes its page instead: the render
+backend's resting display is the face, and it follows OVOS-FACE-1.
+One that showed it with `sleeping: true` to make the face sleep emits
+nothing more: the face sleeps with `ovos.listener.sleep`
+(OVOS-AUDIO-IN-1 §6.3). The template is removed (VERSIONING.md,
+Removed mechanisms): a producer MAY still show it for one stable
+release cycle, and a render backend that draws it MAY keep drawing it
+for that cycle.
+
 #### Notifications (GUI-1, draft)
 
 `GUIInterface.show_notification` in `ovos-bus-client` emits the

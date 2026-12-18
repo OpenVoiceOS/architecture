@@ -847,10 +847,18 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   backend that draws a face is a face backend of OVOS-FACE-1 (§3.2),
   and the GUI service SHOULD deliver `ovos.face.cue` to every adapter
   as a status event, per-session; it MAY deliver
-  `ovos.face.capabilities.get`. `SYSTEM_face` says that a backend
-  drawing it is a face backend. §8.3a gains the service row and §8.5
+  `ovos.face.capabilities.get`. §8.3a gains the service row and §8.5
   the adapter row. The class stays 1: the topics are new and
   optional.
+- §3.4 — `SYSTEM_face` is removed. The face is not a page an
+  application shows: a render backend draws it as its resting display
+  (§6.9) and it follows OVOS-FACE-1, its sleep included
+  (`ovos.listener.sleep`). An application that wants the face back
+  closes its page. The template had few users (early Mark II code, a
+  nap skill); a render backend already declines a template it does not
+  know as a no-op (§6.5), so a producer that still sends it shows the
+  resting display, and the class stays 1. `appendix/divergences.md`
+  records the removal.
 - §5.4 (new) — notifications. The specification had no way to show a
   short message without taking over the screen: a template activates
   a namespace, and §6.9.1 carries only a count. Two new topics,
