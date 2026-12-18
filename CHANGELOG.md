@@ -816,24 +816,41 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   playback, stream-extraction formats, now-playing rendering, and the
   NLU that classifies an utterance as media are out of scope — provider,
   backend, GUI, and pipeline concerns respectively.
+## OVOS-FACE-1 — Face Subsystem
+
+### 1
+
+- New. Specifies the assistant's face as an output of its own, next to
+  speech, rather than as part of the display: a screen is one place a
+  face can be, and a robot or an LED faceplate has one too. There is no
+  face service; the bus is the contract, and any number of face
+  backends act on it – a hardware plugin on the bus, or a render
+  backend of OVOS-GUI-1 that hears the topics through the GUI service
+  (§3). A face follows the assistant's states from topics other
+  specifications define (listening, thinking, speaking, asleep) and the
+  visemes of OVOS-AUDIO-1 (§4). `ovos.face.cue` (`expression`,
+  `gesture`, `side`, `gaze`, `duration_ms`) MAY be emitted by any
+  component: eleven expressions and four gestures with fallbacks a
+  backend MUST show when it cannot draw one, down to `neutral`, and
+  gaze in eight directions (§5). Speech keeps the mouth, and the
+  latest cue wins field by field (§6). A face MAY follow only the
+  sessions it serves (§7). `ovos.face.capabilities.get` lets a
+  producer ask what the faces draw, never required (§8).
+  `appendix/divergences.md` §5.7 maps the Mark 1 `enclosure.eyes.*`
+  and `enclosure.mouth.*` topics.
+
 ## OVOS-GUI-1 — GUI Display Subsystem
 
 ### 1
 
-- §5.5 (new) — face cues. `SYSTEM_face` could only be awake or
-  asleep, and nothing let an application make a face react while its
-  own page showed. A new topic, `ovos.face.cue` (`expression`,
-  `gesture`, `side`, `gaze`, `duration_ms`), MAY be emitted by any
-  component, and the GUI service SHOULD deliver it to every adapter
-  as a status event, per-session. The section defines eleven
-  expressions and four gestures, each with a fallback, so a backend
-  that cannot draw one MUST show the next it can, down to `neutral`;
-  a producer MAY list its own alternatives. Speech keeps the mouth.
-  `SYSTEM_face` gains `expression` and `gaze` with the same names.
-  §8.3a gains the service row and §8.5 the adapter row;
-  `appendix/divergences.md` §5.7 maps the Mark 1 `enclosure.eyes.*`
-  and `enclosure.mouth.*` topics. The class stays 1: the topic and
-  keys are new and optional.
+- §5.5 (new) — face cues, as a pointer to OVOS-FACE-1. A render
+  backend that draws a face is a face backend of OVOS-FACE-1 (§3.2),
+  and the GUI service SHOULD deliver `ovos.face.cue` to every adapter
+  as a status event, per-session; it MAY deliver
+  `ovos.face.capabilities.get`. `SYSTEM_face` says that a backend
+  drawing it is a face backend. §8.3a gains the service row and §8.5
+  the adapter row. The class stays 1: the topics are new and
+  optional.
 - §5.4 (new) — notifications. The specification had no way to show a
   short message without taking over the screen: a template activates
   a namespace, and §6.9.1 carries only a count. Two new topics,
