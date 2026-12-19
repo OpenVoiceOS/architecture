@@ -827,15 +827,15 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   backends act on it – a hardware plugin on the bus, or a render
   backend of OVOS-GUI-1 that hears the topics through the GUI service
   (§3). A face follows the assistant's states from topics other
-  specifications define (listening, thinking, speaking, asleep) and the
-  visemes of OVOS-AUDIO-1 (§4). `ovos.face.cue` (`expression`,
-  `gesture`, `side`, `gaze`, `duration_ms`) MAY be emitted by any
+  specifications define, grouping the status topics of OVOS-GUI-1 §5.3
+  into listening, thinking, speaking and asleep rather than repeating
+  them, and the visemes of OVOS-AUDIO-1 (§4). `ovos.face.cue`
+  (`expression`, `gesture`, `side`, `gaze`, `duration_ms`) MAY be emitted by any
   component: eleven expressions and four gestures with fallbacks a
   backend MUST show when it cannot draw one, down to `neutral`, and
   gaze in eight directions (§5). Speech keeps the mouth, and the
   latest cue wins field by field (§6). A face MAY follow only the
-  sessions it serves (§7). `ovos.face.capabilities.get` lets a
-  producer ask what the faces draw, never required (§8).
+  sessions it serves (§7).
   `appendix/divergences.md` §5.7 maps the Mark 1 `enclosure.eyes.*`
   and `enclosure.mouth.*` topics.
 
@@ -846,8 +846,7 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 - §5.5 (new) — face cues, as a pointer to OVOS-FACE-1. A render
   backend that draws a face is a face backend of OVOS-FACE-1 (§3.2),
   and the GUI service SHOULD deliver `ovos.face.cue` to every adapter
-  as a status event, per-session; it MAY deliver
-  `ovos.face.capabilities.get`. §8.3a gains the service row and §8.5
+  as a status event, per-session. §8.3a gains the service row and §8.5
   the adapter row. The class stays 1: the topics are new and
   optional.
 - §3.4 — `SYSTEM_face` is removed. The face is not a page an
@@ -855,9 +854,12 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   (§6.9) and it follows OVOS-FACE-1, its sleep included
   (`ovos.listener.sleep`). An application that wants the face back
   closes its page. The template had few users (early Mark II code, a
-  nap skill); a render backend already declines a template it does not
-  know as a no-op (§6.5), so a producer that still sends it shows the
-  resting display, and the class stays 1. `appendix/divergences.md`
+  nap skill). A producer that still sends it gets an ordinary page:
+  the GUI service still dispatches a `SYSTEM_` name outside the
+  catalogue (§8.3) and a render backend that cannot draw it declines
+  it (§6.5), so the stack does not empty and the session does not
+  return to its resting display until the producer closes its page.
+  The class stays 1. `appendix/divergences.md`
   records the removal.
 - §5.4 (new) — notifications. The specification had no way to show a
   short message without taking over the screen: a template activates

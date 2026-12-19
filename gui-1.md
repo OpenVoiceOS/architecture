@@ -726,11 +726,8 @@ closes its page, and the resting display shows it.
 
 A GUI service **SHOULD** deliver `ovos.face.cue` to every adapter as a
 status event, with `event_name` set to the topic and `data` unchanged
-(§5.3). It **MAY** deliver `ovos.face.capabilities.get` the same way;
-an adapter whose backend draws a face **MAY** then answer it
-(OVOS-FACE-1 §8). A face cue
-is per-session: a render backend **MAY** deliver it only to the
-clients of its `session_id`. A face cue is a status topic, not a GUI
+(§5.3). A face cue is per-session: a render backend **MAY** deliver
+it only to the clients of its `session_id`. A face cue is a status topic, not a GUI
 Message: it does not activate a namespace, and §4.1 does not apply
 to it.
 

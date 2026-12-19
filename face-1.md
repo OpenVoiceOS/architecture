@@ -49,9 +49,7 @@ This specification defines:
 - **precedence** (§6) — how speech, the assistant's states and cues
   share one face;
 - **sessions** (§7) — which interactions a face follows;
-- **what a face can show** (§8) — an optional question a producer
-  may ask the face backends;
-- **bus surface** (§9) and **conformance** (§10).
+- **bus surface** (§8) and **conformance** (§9).
 
 It does **not** define:
 
@@ -112,7 +110,7 @@ A face backend hears the signals in one of two ways:
 
 - **On the bus.** A backend connected to the bus — a hardware plugin
   driving a faceplate, LEDs or motors, or any client of the bus —
-  subscribes to the topics of §9 itself.
+  subscribes to the topics of §8 itself.
 - **Through the display.** A render backend of OVOS-GUI-1 that draws a
   face receives the same topics as status events from the GUI service
   (OVOS-GUI-1 §5.3, §5.5), with `event_name` the topic and `data`
@@ -130,18 +128,22 @@ difference between them.
 ### 4.1 The assistant's states
 
 A face backend **SHOULD** follow the assistant's states from the
-topics below, which other specifications define. They are the same
-set OVOS-GUI-1 §5.3 delivers to render backends.
+status topics of OVOS-GUI-1 §5.3, which other specifications define.
+That table is the one source for the topics and their scope; this
+specification only groups its rows into the states a face shows:
 
-| Face state | Begins with | Ends with | Scope |
-|------------|-------------|-----------|-------|
-| listening | `ovos.listener.wakeword`, `ovos.listener.record.started` (OVOS-AUDIO-IN-1 §6.5, §6.1) | `ovos.listener.record.ended` (§6.2), `ovos.stt.failed` (§5) | device-wide |
-| thinking | `ovos.utterance.handle` (OVOS-PIPELINE-1 §9.1), `ovos.intent.handler.start` (§8) | `ovos.intent.handler.complete`, `ovos.intent.handler.error` (§8), `ovos.intent.unmatched` (§9.3), `ovos.utterance.handled` (§9.5) | per-session |
-| speaking | `ovos.audio.output.started` (OVOS-AUDIO-1 §5.1) | `ovos.audio.output.ended` (§5.2) | per-session |
-| asleep | `ovos.listener.sleep` (OVOS-AUDIO-IN-1 §6.3) | `ovos.listener.awoken` (§6.4) | device-wide |
+| Face state | OVOS-GUI-1 §5.3 rows |
+|------------|----------------------|
+| listening | listening began, until listening ended or listening failed |
+| thinking | thinking began, until thinking ended |
+| speaking | speaking began, until speaking ended |
+| asleep | sleep, until awoken |
 
-How a face shows each state is the backend's own. A face with no way
-to show a state **MAY** leave it out.
+A face backend on the bus (§3.2) subscribes to the same topics
+itself. The other rows, a response is ready and the mouth shapes of
+§4.2, a face **MAY** use as it chooses. How a face shows each state
+is the backend's own. A face with no way to show a state **MAY**
+leave it out.
 
 ### 4.2 The mouth
 
@@ -253,8 +255,8 @@ skip it.
 
 ## 7. Sessions
 
-The states of §4.1 marked per-session, and face cues, concern one
-session's interaction, named by the `session_id` of the Message's
+The states of §4.1 whose topics are per-session in OVOS-GUI-1 §5.3,
+and face cues, concern one session's interaction, named by the `session_id` of the Message's
 session (OVOS-SESSION-1). A face backend **MAY** follow only the
 sessions it serves — a face in the kitchen shows the kitchen's
 interactions, not a reply on a phone — and otherwise follows all.
@@ -264,73 +266,40 @@ session.
 
 ---
 
-## 8. What a face can show
-
-A producer never needs to know what the faces can draw: the fallbacks
-of §5 make every cue safe. A producer that wants to choose — a game
-that only winks where a wink shows — **MAY** ask.
-
-| Topic | Direction | `data` |
-|-------|-----------|--------|
-| `ovos.face.capabilities.get` | producer → face backends | `{}` |
-| `ovos.face.capabilities` | each face backend → the asker | the fields below |
-
-A face backend **SHOULD** answer `ovos.face.capabilities.get` with one
-`ovos.face.capabilities` Message, the response derivation of the
-request (OVOS-MSG-1), carrying:
-
-| Field | Type | Meaning |
-|-------|------|---------|
-| `face` | string | A name for this face, stable across restarts (`"kitchen-screen"`, `"mark1-faceplate"`). |
-| `expressions` | array of strings | The expressions of §5.2 it draws itself, without a fallback. |
-| `gestures` | array of strings | The gestures of §5.3 it draws itself. |
-| `gaze` | boolean | Whether it shows gaze. |
-| `mouth` | boolean | Whether it moves a mouth with speech (§4.2). |
-
-Several faces answer separately; no answer means no face, or none
-that answers. A producer **MUST NOT** wait for an answer before it
-emits a cue.
-
----
-
-## 9. Bus surface
+## 8. Bus surface
 
 | Topic | Direction | Defined in |
 |-------|-----------|------------|
 | `ovos.face.cue` | any component → face backends | §5 |
-| `ovos.face.capabilities.get` | producer → face backends | §8 |
-| `ovos.face.capabilities` | face backend → producer | §8 |
 | the assistant's states | their services → face backends | §4.1 (defined elsewhere) |
 | `ovos.audio.output.visemes` | audio output → face backends | §4.2 (OVOS-AUDIO-1 §5.4) |
 
 ---
 
-## 10. Conformance
+## 9. Conformance
 
-### 10.1 A conforming producer MUST
+### 9.1 A conforming producer MUST
 
 - emit a cue with at least one of `expression`, `gesture` and `gaze`
   (§5.1), with names from §5.2–§5.4 or, in an `expression` array, its
   own alternatives before them;
-- not address a particular face backend (§2.1), and not wait for an
-  answer to `ovos.face.capabilities.get` before it emits a cue (§8);
+- not address a particular face backend (§2.1);
 - function with no face backend present (§2.3).
 
-### 10.2 A conforming face backend MUST
+### 9.2 A conforming face backend MUST
 
 - never fail on a topic, field or name it does not recognise (§3.1);
 - show the fallback of an expression, gesture or gaze it cannot draw,
   down to `neutral`, `centre`, or skipping a gesture with none (§5);
 - let speech keep the mouth where it draws one (§6).
 
-### 10.3 A conforming face backend SHOULD
+### 9.3 A conforming face backend SHOULD
 
 - follow the assistant's states (§4.1) and move a mouth with the
   visemes where it draws one (§4.2);
-- keep the precedence of §6;
-- answer `ovos.face.capabilities.get` (§8).
+- keep the precedence of §6.
 
-### 10.4 Non-goals
+### 9.4 Non-goals
 
 The following are outside this specification and **MUST NOT** be
 inferred from it: how a face looks, moves or sounds; a face service
