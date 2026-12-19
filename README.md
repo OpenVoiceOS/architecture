@@ -132,6 +132,7 @@ The **Version** column carries the specification's compatibility class
 | OVOS-AUDIO-IN-1 | [Audio Input Service](audio-in.md) | 2 | Draft |
 | OVOS-AUDIO-1 | [Audio Output Service](audio-out.md) | 2 | Draft |
 | OVOS-GUI-1 | [GUI Display Subsystem](gui-1.md) | 1 | Draft |
+| OVOS-FACE-1 | [Face Subsystem](face-1.md) | 1 | Draft |
 
 ### Media stack — playback and transport
 

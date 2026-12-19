@@ -278,7 +278,6 @@ criterion (§3.1).
 | `SYSTEM_timer` | `end_time` (number, Unix seconds, *req*), `label` (string), `count_up` (boolean), `start_time` (number, Unix seconds) | A self-updating timer. `count_up` false counts down to `end_time`; true counts up from it. The backend derives the displayed value from the device clock — no polling by the producer. `start_time` is when a countdown began, so a backend that joins late can draw its progress. A count-up shows zero until `end_time`. A countdown past `end_time` shows the time elapsed since `end_time`, marked as expired. |
 | `SYSTEM_weather` | `current_temp` (number, *req*), `min_temp` (number), `max_temp` (number), `unit` (string: `C` \| `F`), `condition` (string, *req*), `condition_code` (string, enumerated below), `icon` (string), `location` (string), `forecast` (array of `{time (number, Unix seconds, req), period_seconds (number), min_temp, max_temp, condition_code}`) | A weather summary card. `unit` applies to every temperature in the card, `forecast` included; when it is omitted the backend assumes the unit of its own locale. `condition` is display text; `condition_code` is the key a backend styles the condition from. `icon` is an optional producer-supplied override image (§3.3). `forecast` lists later periods in time order, each `time` the start of its period in Unix seconds (UTC) and `period_seconds` its length; a backend renders the entries it can show or ignores the key (§6.5). |
 | `SYSTEM_map` | `latitude` (number, WGS-84, *req*), `longitude` (number, WGS-84, *req*), `zoom` (number, 1–20), `label` (string) | A geographic location; the backend chooses the map provider. |
-| `SYSTEM_face` | `sleeping` (boolean) | An avatar face. `sleeping` true is the resting/closed-eyes state, false the awake state. For backends that render a character rather than a screen layout. |
 
 `condition` is free, localised text and `icon` is an image the
 producer chose, so neither lets a backend style a condition once for
@@ -714,6 +713,24 @@ Message (§7.2). The notification topics are status topics, not GUI
 Messages, so §4.1 does not apply to them: the context need not name
 a `skill_id`.
 
+### 5.5 Face cues
+
+The assistant's face is specified on its own, in OVOS-FACE-1: what it
+follows, the face cues a component emits to make it react
+(`ovos.face.cue`), their fallbacks and precedence. A render backend
+that draws a face — the listening, thinking and speaking face of §5.3,
+usually as its resting display (§6.9) — is one kind of face backend
+(OVOS-FACE-1 §3.2), and hears the topics through the GUI service.
+There is no face template: an application that wants the face back
+closes its page, and the resting display shows it.
+
+A GUI service **SHOULD** deliver `ovos.face.cue` to every adapter as a
+status event, with `event_name` set to the topic and `data` unchanged
+(§5.3). A face cue is per-session: a render backend **MAY** deliver
+it only to the clients of its `session_id`. A face cue is a status topic, not a GUI
+Message: it does not activate a namespace, and §4.1 does not apply
+to it.
+
 ---
 
 ## 6. The adapter contract
@@ -1076,7 +1093,8 @@ layer-2 trust-boundary concern as the producing namespace (§4.1).
 - keep the most recent Message on each ambient topic and deliver it
   to every adapter as a status event (§6.9.1);
 - deliver `ovos.notification.set` and `ovos.notification.clear` to
-  every adapter as status events (§5.4).
+  every adapter as status events (§5.4);
+- deliver `ovos.face.cue` to every adapter as a status event (§5.5).
 
 ### 8.4 A conforming adapter MUST
 
@@ -1118,7 +1136,9 @@ layer-2 trust-boundary concern as the producing namespace (§4.1).
 - re-read state from the GUI service's query surface, where the
   service offers one, rather than cache the `data` map (§6.6, §6.7);
 - style a weather condition from `condition_code` when it is present
-  (§3.4).
+  (§3.4);
+- where it draws a face, be a conforming face backend of OVOS-FACE-1
+  (§5.5).
 
 ### 8.6 Non-goals
 
@@ -1193,3 +1213,6 @@ Registration via the adapter entry-point group (illustrative):
   namespace (§2.2).
 - **OVOS-INTENT-4** — `context.skill_id` as the attribution key a GUI
   Message carries its namespace in (§4.1).
+- **OVOS-FACE-1** — the face: what it follows, face cues, their
+  fallbacks and precedence; a render backend that draws a face is a
+  face backend (§5.5).
