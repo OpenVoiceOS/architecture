@@ -791,7 +791,9 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   lists the collections and says which are writable. Support is
   optional. §4.6 loses the open item for collection mutation.
 - §4.4.3 — fixes the wire names `recently played` and `most played`
-  beside `liked songs`, and defines when two collection names are equal.
+  beside `liked songs`, permits other names for a derived collection,
+  and defines when two collection names are equal. The equality rule
+  also applies to the `ovos.common_play.collection` query.
 - §3.1 — numeric codes for the `PlayerState` axis; the code, not the
   symbolic name, travels on the wire in state reports.
 - §4.2.1 (new) — the `ovos.common_play.play` payload: `media` (media
