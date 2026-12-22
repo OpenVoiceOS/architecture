@@ -208,19 +208,38 @@ player locates `media`'s position within `playlist` by matching `uri`
 move relative to that located position, not to an externally supplied
 index.
 
-A leaf of a nested playlist entry (§4.5.1) is a member of `playlist` at
-any depth, so `media` **MAY** name such a leaf. The player matches `uri`
-against the leaves in the order of the flat projection (§4.5.2). When
-more than one leaf has the `uri`, the first one is the match. A requester
-that repeats content in one queue, and needs to start at one copy or to
-tell the copies apart, **MUST** give each leaf a different `uri`.
+A leaf of a nested playlist entry is a member of `playlist` at any depth
+that the player accepts (§4.5.1), so `media` **MAY** name such a leaf. The
+player matches `uri` against the leaves in the depth-first order of the
+request, before any shuffle. When more than one leaf has the `uri`, the
+first one is the match. A requester that repeats content in one queue, and
+needs to start at one copy or to tell the copies apart, **MUST** give each
+leaf a different `uri`.
 
 A playback request **governs** the player from the moment the player
 accepts it until the first of these events: the player accepts another
 playback request, the queue ends, a stop clears the queue, or an external
-OS player (§6.2) becomes now-playing. The reports of the event that ends
-this period still belong to it. A track that joins the queue in this
+OS player (§6.2) becomes now-playing. A track that joins the queue in this
 period is part of the governed playback.
+
+The queue ends when playback stops and the player has no track to select
+next under its current queue, loop, shuffle and merge state. This is the
+case after the last track, after a `next` with no further track, after a
+track that played while the queue was cleared, and when the player gives
+up because every track failed. When a track ends and the player can still
+select another one, the queue does not end. This is also true for a player
+that is set not to advance by itself.
+
+Each state report (§4.4) belongs to the playback that it describes:
+
+- A report about a governed playback belongs to the request that governed
+  it, also when the player sends the report after that period ended.
+- A report about the next track belongs to the request that governs that
+  track. The snapshot (§4.4.1) that selects the first track of a new
+  request therefore belongs to the new request.
+- A report about any other playback belongs to no request. Examples are the
+  track of an external OS player, and a track that `previous` starts after
+  the queue ended.
 
 `announce_end` and `record_history` apply while their request governs the
 player. They never carry over to a later request.
@@ -345,12 +364,13 @@ The state reports are the contract for transitions: a consumer that needs to
 follow the player tracks them, and **MUST NOT** poll in their place. The
 unsolicited snapshot of §4.4.1 is one of these reports.
 
-While a playback request governs the player (§4.2.1), the player **MUST**
-derive each state report from that request with `forward` or `reply`
-(OVOS-MSG-1 §5). A `context` key that the requester put on its request
-therefore arrives on every report of that playback, also when the change
-came from a control request of another component. The requester can use
-such a key to recognise the reports of its own playback.
+The player **MUST** derive each state report from the playback request that
+the report belongs to (§4.2.1), with `forward` or `reply` (OVOS-MSG-1 §5).
+A `context` key that the requester put on its request therefore arrives on
+every report of that playback, also when the change came from a control
+request of another component. The requester can use such a key to recognise
+the reports of its own playback. The player **MUST NOT** derive a report
+that belongs to no request from an earlier playback request.
 
 #### 4.4.1 Status query
 
@@ -385,31 +405,47 @@ reasons applies.
 
 Every field is present in every answer, so a consumer can rely on the shape
 rather than on key presence; with nothing loaded, `media_state` reports
-`NO_MEDIA` and a consumer **MUST NOT** interpret `playback_type` or
-`media_type`. An answer with `STOPPED` means an idle player; no answer
-within the consumer's timeout means no player is listening on the bus.
+`NO_MEDIA`, or `END_OF_MEDIA` after a natural end (below), and a consumer
+**MUST NOT** interpret `playback_type` or `media_type`. An answer with
+`STOPPED` means an idle player; no answer within the consumer's timeout
+means no player is listening on the bus.
 
 **Unsolicited snapshot.** The player **MUST** also emit
 `ovos.common_play.status.response` without a query, with the same payload,
 after each change of `player_state` and each time it selects another
 track. This report is how a consumer follows `playlist_position`. A
-consumer that sent a query can receive an unsolicited snapshot first, and
-it can use either one, because both are complete.
+consumer that sent a query can receive an unsolicited snapshot first. It
+can use either one when both carry the session of its query (§5), because
+both are complete. It **MUST NOT** use the snapshot of another session as
+the answer.
 
 **Natural end.** The snapshot that reports the change of `player_state`
-from `PLAYING` or `PAUSED` to `STOPPED` tells why playback ended:
+from `PLAYING` or `PAUSED` to `STOPPED` tells why playback ended. For
+playback that the player or a rendering skill (§4.3.1) owns:
 
-- When the last track played to its end and no track follows,
-  `media_state` **MUST** be `END_OF_MEDIA`.
+- When a track played to its end and the player does not go on to another
+  track, `media_state` **MUST** be `END_OF_MEDIA`. This includes a player
+  that is set not to advance by itself.
 - When a stop, a `next` with no further track, or a failure ended
   playback, `media_state` **MUST NOT** be `END_OF_MEDIA`.
 
+An external OS player (§6.2) gives no reason when it stops. In the snapshot
+that reports its stop, `media_state` **MUST NOT** be `END_OF_MEDIA`.
+
 A consumer **MUST NOT** read a natural end from any other report.
+
+A natural end of a track is not always the end of the queue (§4.2.1). When
+`next_track` in that snapshot is not null, a track remains. When
+`next_track_hint` is not null, the snapshot does not show whether a track
+remains. `playlist_position` does not show it either, because loop and
+shuffle change what follows.
 
 A player can report `END_OF_MEDIA` on `ovos.common_play.media.state` for a
 track that a stop ended, and for each track of a queue that continues. A
 player that is already stopped can also emit a snapshot with `STOPPED`
-and `END_OF_MEDIA` when it selects the first track of a new request.
+and `END_OF_MEDIA` when it selects a track, for a new request or for a
+`next`. That snapshot reports no change of `player_state`, so it does not
+show a natural end.
 
 #### 4.4.2 Candidate and favourites queries
 
@@ -658,9 +694,9 @@ another session's playback.
 - be the single writer of its own state and announce transitions on
   `ovos.common_play.player.state` / `…media.state` / `…track.state` (§3.3,
   §4.4), and emit the unsolicited snapshot (§4.4.1);
-- derive its state reports from the playback request that governs it
-  (§4.4), and honour that request's `announce_end` and `record_history`
-  (§4.2.1);
+- derive each state report from the playback request that it belongs to
+  (§4.4), and honour the `announce_end` and `record_history` of the request
+  that governs it (§4.2.1);
 - treat control requests as no-ops when no media is present (§4.3);
 - forward control verbs for skill-rendered media to the rendering skill
   and honour its declared seek capability (§4.3.1);
