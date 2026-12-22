@@ -28,3 +28,4 @@ The appendix is organized into topic-specific files:
 | [appendix/versioning.md](appendix/versioning.md) | §9 | Spec versioning policy — the V0/V1/V2 compatibility classes and the 1.0 release criterion |
 | [appendix/scheduler.md](appendix/scheduler.md) | §10 | OVOS-SCHEDULER-1 in OpenVoiceOS — legacy wire protocol mapping, divergences, and the adoption roadmap |
 | [appendix/adoption.md](appendix/adoption.md) | §11 | Role-to-repository map and per-spec adoption status |
+| [appendix/gui-consumers.md](appendix/gui-consumers.md) | §12 | OVOS-GUI-1 consumers, topics outside GUI-1, open contract questions |
