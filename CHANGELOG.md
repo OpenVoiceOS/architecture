@@ -1231,6 +1231,10 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
+- §3.2, §6 — a bridge MUST NOT relay a poll-family Message (the converse,
+  common-query, fallback and stop poll topics) to a participant that has no
+  skill registered in the Message's session. A participant that has one
+  receives the poll broadcasts unfiltered.
 - §3.2 — the `session_id` NAT, where a bridge performs it, is
   **total**: the bridge MUST map every inbound `session_id` to a
   hub-side identifier, including the reserved `"default"` and the
