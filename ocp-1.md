@@ -594,6 +594,9 @@ imply cursor-level repeat.
 This version of the spec leaves the following unresolved; implementers
 **MUST NOT** assume a numeric encoding for them beyond what is stated:
 
+- **End of a skill-rendered track** (§4.3.1, §4.4.1) — no message is
+  defined with which a rendering skill tells the player that its track
+  played to its end.
 - **Track-state numeric codes** (§3.4) — the `TrackState` members
   (`disambiguation`, `queued`, `playing`, each qualified by
   `PlaybackType`, §3.5) are named but not yet numbered.
@@ -601,9 +604,6 @@ This version of the spec leaves the following unresolved; implementers
   read-only access to named stored collections; creating, renaming, or
   writing to a collection (adding/removing entries, saving the active
   queue as a collection) is not defined.
-- **End of a skill-rendered track** (§4.3.1, §4.4.1) — no message is
-  defined with which a rendering skill tells the player that its track
-  played to its end.
 
 Until these are assigned, track-state values travel symbolically; a
 future version of this spec fixes their numeric codes the way §3.1 fixes
