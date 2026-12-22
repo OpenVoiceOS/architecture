@@ -31,6 +31,10 @@ criteria.
 | GUI service (GUI-1) | `ovos-gui` |
 | Bus bridge (BRIDGE-1) | `HiveMind-core` |
 | Scheduler (SCHEDULER-1) | `ovos-bus-client` |
+| Installing service (INSTALL-1) | `ovos-core`, and each service that runs the `ServiceInstaller` of `ovos-utils` |
+| Installation client (INSTALL-1) | `ovos-control-panel` |
+| Toolbox base class (TOOLS-1 §4) | `ovos-plugin-manager` |
+| Tool service (TOOLS-1 §5) | `ovos-PHAL-plugin-tools` |
 
 No shipped relay rejects a malformed session carrier the way
 SESSION-1 §2.5 requires. The rejection duty exists only in
@@ -55,7 +59,9 @@ material clause has no shipped counterpart or diverges), and
 speaks). Statuses and gaps come from the divergence catalogue and
 the "protocol nothing speaks" findings of the architecture design
 review; that review's synthesis document carries the underlying
-evidence and the spec-clause references each row summarizes.
+evidence and the spec-clause references each row summarizes. The
+INSTALL-1 and TOOLS-1 rows come from a bus test of the shipped
+packages. The issues that those rows name hold the tests.
 
 #### Intent stack
 
@@ -74,6 +80,8 @@ evidence and the spec-clause references each row summarizes.
 | OVOS-SESSION-1 | partially implemented | The carrier-rejection duty (§2.5) has no shipped implementation. The session field set is not closed in practice: `is_speaking` gates stop routing while unclaimed by any spec. |
 | OVOS-SESSION-2 | implemented | — |
 | OVOS-BRIDGE-1 | partially implemented | Bridges route by session identifier rather than by destination, and relay poll-family broadcasts to participants that host no skill in the session. The spec forbids both. |
+| OVOS-INSTALL-1 | partially implemented | The installing services answer as the spec requires. The client that addresses one service puts its name in the topic, a form that §8 forbids (`ovos-control-panel` issue 231). |
+| OVOS-TOOLS-1 | partially implemented | The tool service picks one toolbox when two own the same tool name. Its reload answer holds no tool list (`ovos-PHAL-plugin-tools` issues 14 and 15). A tool error names the wrapper exception (`ovos-plugin-manager` issue 525). |
 
 #### Orchestrator stack
 
