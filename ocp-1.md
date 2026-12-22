@@ -101,6 +101,18 @@ advancing: at minimum `NO_MEDIA`, `LOADING`, `LOADED`, `BUFFERING`,
 `END_OF_MEDIA`, `INVALID_MEDIA`. It is advisory for consumers (e.g. a GUI
 spinner) and **MUST NOT** be conflated with `PlayerState`.
 
+| `MediaState` | Code | Meaning |
+|---|---|---|
+| `UNKNOWN` | `0` | The state cannot be determined. The neutral member of the axis. |
+| `NO_MEDIA` | `1` | No media is loaded. |
+| `LOADING` | `2` | The media is being loaded. |
+| `LOADED` | `3` | The media is loaded. |
+| `STALLED` | `4` | Playback waits for data. |
+| `BUFFERING` | `5` | Data is being buffered, and playback can continue. |
+| `BUFFERED` | `6` | The media is fully buffered. |
+| `END_OF_MEDIA` | `7` | The media ended. |
+| `INVALID_MEDIA` | `8` | The media cannot be played. |
+
 ### 3.3 Loop / shuffle
 
 The player **MUST** track a loop mode (at minimum `NONE`, `REPEAT`,
@@ -187,12 +199,43 @@ implementation.
 | `playlist` | array of media entries | no | The playback queue. When absent, the queue is `[media]`. |
 | `disambiguation` | array of media entries | no | The full candidate result set the queue was chosen from, kept for "play something else" style follow-ups. When absent, defaults to the playlist. |
 | `repeat` | boolean | no | When `true`, the player enters loop mode `REPEAT` (§3.3). |
+| `announce_end` | boolean | no | When `false`, the player does not tell the user that the queue ended. Default `true`. |
+| `record_history` | boolean | no | When `false`, the player keeps this playback out of its play history. Default `true`. |
 
 When `playlist` is present, `media` **MUST** be a member of it: the
 player locates `media`'s position within `playlist` by matching `uri`
 (§4.5). `ovos.common_play.next` and `ovos.common_play.previous` (§4.3)
 move relative to that located position, not to an externally supplied
 index.
+
+A leaf of a nested playlist entry (§4.5.1) is a member of `playlist` at
+any depth, so `media` **MAY** name such a leaf. The player matches `uri`
+against the leaves in the order of the flat projection (§4.5.2). When
+more than one leaf has the `uri`, the first one is the match. A requester
+that repeats content in one queue, and needs to start at one copy or to
+tell the copies apart, **MUST** give each leaf a different `uri`.
+
+A playback request **governs** the player from the moment the player
+accepts it until the first of these events: the player accepts another
+playback request, the queue ends, a stop clears the queue, or an external
+OS player (§6.2) becomes now-playing. The reports of the event that ends
+this period still belong to it. A track that joins the queue in this
+period is part of the governed playback.
+
+`announce_end` and `record_history` apply while their request governs the
+player. They never carry over to a later request.
+
+When `announce_end` is `false`, the player **MUST NOT** speak or show a
+message that the queue ended, because the requester does so itself. The
+flag does not change the state reports (§4.4), and it does not silence
+the report of a failure. When it is `true` or absent, the player follows
+its own policy.
+
+When `record_history` is `false`, the player **MUST NOT** add a track of
+the governed playback to its play history, and **MUST NOT** count its
+play in a collection derived from that history (§4.4.3). When it is
+`true` or absent, the player follows its own policy, which can be to keep
+no history.
 
 The `ovos.common_play.search` payload and the payloads of its
 bracketing Messages (`search.start`, `search.end`) are all
@@ -292,14 +335,22 @@ All three share one payload shape:
 |-------|------|----------|---------|
 | `state` | number | yes | The numeric code of the new state on the topic's axis (§3.1 `PlayerState`, §3.2 `MediaState`, or the track axis below). |
 
-Numeric codes are assigned only for `PlayerState` (0/1/2);
-`MediaState` and track-state values remain symbolic pending future
-assignment (§4.6 Open items).
+Numeric codes are assigned for `PlayerState` (§3.1) and `MediaState`
+(§3.2). Track-state values remain symbolic pending future assignment
+(§4.6 Open items).
 
 `ovos.common_play.track.state` reports the §3.4 `TrackState` value.
 
 The state reports are the contract for transitions: a consumer that needs to
-follow the player tracks them, and **MUST NOT** poll in their place.
+follow the player tracks them, and **MUST NOT** poll in their place. The
+unsolicited snapshot of §4.4.1 is one of these reports.
+
+While a playback request governs the player (§4.2.1), the player **MUST**
+derive each state report from that request with `forward` or `reply`
+(OVOS-MSG-1 §5). A `context` key that the requester put on its request
+therefore arrives on every report of that playback, also when the change
+came from a control request of another component. The requester can use
+such a key to recognise the reports of its own playback.
 
 #### 4.4.1 Status query
 
@@ -335,10 +386,30 @@ reasons applies.
 Every field is present in every answer, so a consumer can rely on the shape
 rather than on key presence; with nothing loaded, `media_state` reports
 `NO_MEDIA` and a consumer **MUST NOT** interpret `playback_type` or
-`media_type`. The numeric-code caveat of §4.6 applies to `media_state`
-here as it does in the reports. An answer with `STOPPED` means an idle
-player; no answer within the consumer's timeout means no player is
-listening on the bus.
+`media_type`. An answer with `STOPPED` means an idle player; no answer
+within the consumer's timeout means no player is listening on the bus.
+
+**Unsolicited snapshot.** The player **MUST** also emit
+`ovos.common_play.status.response` without a query, with the same payload,
+after each change of `player_state` and each time it selects another
+track. This report is how a consumer follows `playlist_position`. A
+consumer that sent a query can receive an unsolicited snapshot first, and
+it can use either one, because both are complete.
+
+**Natural end.** The snapshot that reports the change of `player_state`
+from `PLAYING` or `PAUSED` to `STOPPED` tells why playback ended:
+
+- When the last track played to its end and no track follows,
+  `media_state` **MUST** be `END_OF_MEDIA`.
+- When a stop, a `next` with no further track, or a failure ended
+  playback, `media_state` **MUST NOT** be `END_OF_MEDIA`.
+
+A consumer **MUST NOT** read a natural end from any other report.
+
+A player can report `END_OF_MEDIA` on `ovos.common_play.media.state` for a
+track that a stop ended, and for each track of a queue that continues. A
+player that is already stopped can also emit a snapshot with `STOPPED`
+and `END_OF_MEDIA` when it selects the first track of a new request.
 
 #### 4.4.2 Candidate and favourites queries
 
@@ -477,8 +548,6 @@ imply cursor-level repeat.
 This version of the spec leaves the following unresolved; implementers
 **MUST NOT** assume a numeric encoding for them beyond what is stated:
 
-- **`MediaState` numeric codes** (§3.2) — members are named but no
-  stable numeric code is assigned yet, unlike `PlayerState` (§3.1).
 - **Track-state numeric codes** (§3.4) — the `TrackState` members
   (`disambiguation`, `queued`, `playing`, each qualified by
   `PlaybackType`, §3.5) are named but not yet numbered.
@@ -487,9 +556,9 @@ This version of the spec leaves the following unresolved; implementers
   writing to a collection (adding/removing entries, saving the active
   queue as a collection) is not defined.
 
-Until these are assigned, `MediaState` and track-state values travel
-symbolically; a future version of this spec fixes their numeric codes
-the way §3.1 already fixes `PlayerState`'s.
+Until these are assigned, track-state values travel symbolically; a
+future version of this spec fixes their numeric codes the way §3.1 fixes
+`PlayerState`'s.
 
 ---
 
@@ -588,7 +657,10 @@ another session's playback.
   requests against externally-sourced media when bridged (§2, §4.3, §6.2);
 - be the single writer of its own state and announce transitions on
   `ovos.common_play.player.state` / `…media.state` / `…track.state` (§3.3,
-  §4.4);
+  §4.4), and emit the unsolicited snapshot (§4.4.1);
+- derive its state reports from the playback request that governs it
+  (§4.4), and honour that request's `announce_end` and `record_history`
+  (§4.2.1);
 - treat control requests as no-ops when no media is present (§4.3);
 - forward control verbs for skill-rendered media to the rendering skill
   and honour its declared seek capability (§4.3.1);
