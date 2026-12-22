@@ -223,15 +223,15 @@ queue, or an external OS player (§6.2) becomes now-playing. A track that
 joins the queue in this period is part of the governed playback.
 
 The queue ends when playback stops and the player has no track to select
-next under its current queue, loop, shuffle and merge state. When neither
-the loop mode nor a merged search result gives another track, this is the
-case after the last track, after a `next` on the last track, and after a
-track that played while the queue was cleared. When a track ends and the
-player can still select another one, the queue does not end. This is also
-true for a player that is set not to advance by itself.
+next under its current queue, loop, shuffle and merge state. This can be
+the case after the last track, and after a track that played while the
+queue was cleared. When a track ends and the player still has a track to
+select next, which can be the same one again, the queue does not end. This
+is also true for a player that is set not to advance by itself.
 
-The queue also ends when the player gives up because every track failed,
-in any loop mode.
+The queue also ends, in any loop mode, when a `next` finds no track to
+play and leaves the player stopped, and when the player gives up because
+every track that it could select next failed.
 
 Each state report (§4.4) belongs to the playback that it describes:
 
@@ -427,16 +427,18 @@ the answer.
 from `PLAYING` or `PAUSED` to `STOPPED` shows whether playback came to a
 natural end:
 
-- When a track played to its end and the player does not go on to another
-  track, `media_state` **MUST** be `END_OF_MEDIA`. This includes a player
-  that is set not to advance by itself. For a skill-rendered track
+- When a track played to its end, the player accepted no
+  `ovos.common_play.play` request since it last selected that track, and
+  the player selects no track to follow it, the same one included,
+  `media_state` **MUST** be `END_OF_MEDIA`. This includes a player that is
+  set not to advance by itself. For a skill-rendered track
   (§4.3.1), this rule applies only when the skill tells the player that the
   track played to its end (§4.6).
 - In every other case of this change, `media_state` **MUST NOT** be
   `END_OF_MEDIA`. Examples are a stop, a `next` with no further track, a
-  failure, and the end of an earlier track after the player accepted a new
-  request. The stop of an external OS player (§6.2), and of a rendering
-  skill that gives no reason, are also such cases.
+  failure, and the end of a track that the player last selected before it
+  accepted a new request. The stop of an external OS player (§6.2), and of
+  a rendering skill that gives no reason, are also such cases.
 
 A consumer **MUST NOT** read a natural end from any other report. It
 recognises this snapshot when the previous snapshot of the same session had
