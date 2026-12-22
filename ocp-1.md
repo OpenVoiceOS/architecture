@@ -378,7 +378,7 @@ as collections the player derives itself (e.g. an ordering over play
 history). "Liked songs" **MUST** remain a reserved collection name,
 answered exclusively by `ovos.common_play.likes` (§4.4.2) with its
 existing payload shape; it is not additionally exposed through the
-query below.
+query below, which answers that name with an empty `entries` list.
 
 `ovos.common_play.collection` reads a stored collection by name, as
 `{"name": string}`, and is answered as a reply to the query message on
@@ -396,12 +396,176 @@ not recognize. Like the §4.4.1 status query and the §4.4.2 queries,
 this query mutates nothing and sits outside the session gate (§5).
 
 The response shape does not distinguish a curated collection from one
-the player derives read-only (e.g. a play-history ordering); a
-consumer tells them apart only by name, never by inspecting the
-answer. This version of the spec defines read access to named
-collections only; which names exist, how a name comes to hold
-entries, and any mutation of a collection's contents are not defined
-here (§4.6 Open items).
+the player derives read-only (e.g. a play-history ordering). A
+consumer tells them apart by name, or by the `writable` field of the
+§4.4.4 list, never by inspecting this answer.
+
+Three collection names have a fixed meaning. A player that offers one
+of these collections **MUST** offer it under this name:
+
+| Name | Collection |
+|---|---|
+| `liked songs` | The entries marked with `ovos.common_play.like` (§4.4.2). |
+| `recently played` | The play history, latest play first. |
+| `most played` | The play history, highest play count first. |
+
+These names are wire identifiers, not display text. They are the same
+in every language. A component that shows or speaks one translates it,
+and a component that hears a translated name sends the identifier. The
+last two are derived collections, and a player is not required to
+offer them.
+
+A player **MAY** also answer this query for other names of a derived
+collection. The §4.4.4 change requests treat each such name as reserved,
+and the §4.4.4 list does not show it. A client **MUST NOT** depend on
+one.
+
+Two names are the same name when their normalized forms are equal. To
+normalize a name, apply these steps in this order:
+
+1. Unicode NFKC normalization.
+2. Full Unicode case folding, with no language-specific mapping.
+3. Removal of leading and trailing whitespace, and collapse of each
+   inner run of whitespace to one space. Whitespace is each character
+   with the Unicode `White_Space` property.
+
+A player **MUST** compare names this way in this query and in every
+§4.4.4 request.
+
+#### 4.4.4 Changing and listing named collections
+
+A player that keeps user-curated collections (§4.4.3) **MAY** accept
+requests that change them. A player that accepts one of the four change
+requests **MUST** accept all four, and **MUST** answer the list query:
+
+| Message | Payload | Effect |
+|---|---|---|
+| `ovos.common_play.collection.add` | `name`, optional `entries` | Append `entries`, an array of media entries (§4.5), in order. When `entries` is absent, append now-playing. Create the collection when no collection has the name. |
+| `ovos.common_play.collection.remove` | `name`, optional `uri` | Remove every top-level member with that `uri`. When `uri` is absent, use the `uri` that now-playing was requested with. |
+| `ovos.common_play.collection.save` | `name`, optional `replace` (boolean, default `false`) | Store the playback queue as the collection. |
+| `ovos.common_play.collection.delete` | `name` | Delete the collection. |
+| `ovos.common_play.collection.list` | empty | List the collections. Changes nothing. |
+
+**Scope.** A change request changes stored data. It is neither a playback
+request nor a control request (§2). It **MUST NOT** change now-playing,
+the queue, or the transport state, so the §4.1 reservation does not
+restrict who emits it. The four change requests are scoped by
+the session gate (§5) like the §4.3 control requests: a player that the
+request's session does not select **MUST NOT** act on it and **MUST NOT**
+answer it. The list query sits outside the gate, like the §4.4.3 query.
+Which sessions share one store of collections is implementation-defined.
+A change request, the list query and the §4.4.3 query **MUST** all use
+the store of the session that the message carries.
+
+**Existence.** A user-curated collection exists while it holds at least
+one entry. Removal of the last entry deletes the collection.
+
+**Entries.** The `uri` that a player stores **MUST** be the `uri` that
+the entry was requested with, never a stream address that the player
+resolved from it, because a resolved address can expire. For `add`, the
+player **MUST** skip an entry whose `uri` equals the `uri` of a
+top-level member, or of an earlier entry in the same request. An entry
+with no `uri` is never a repeat.
+
+The player **MUST** store each other §4.5 field that the entry carried,
+and return it unchanged in the §4.4.3 answer. Two fields are exceptions,
+and the player does not store them: `status`, which is reserved, and
+`match_confidence`, which belongs to one search. The player **MAY** drop
+a field that §4.5 does not define. The rules for the stored `uri` and the
+stored fields also apply to each entry inside a playlist entry. The rule
+for repeats does not.
+
+**Nesting.** A playlist entry (§4.5.1) that arrives as one entry, in an
+`add` or in the request that put it in the queue, is one top-level
+member of the collection. The player **MUST** store it with its
+`playlist` nested, whatever the internal organization of its queue
+(§4.5.2). The flattening of §4.5.1 does not apply to a stored entry.
+
+**Saving the queue.** `save` keeps repeated entries, and it stores the
+queue in its unshuffled order. It does not store the loop mode, the
+shuffle mode, or the candidates of the last playback request (§4.2.1
+`disambiguation`), even when the player also draws upcoming tracks from
+those candidates. When the name is in use, the request fails unless
+`replace` is `true`.
+
+**Atomicity.** A change request takes effect completely or not at all. A
+player **MUST NOT** truncate a request to make it fit a size limit. It
+**MUST** answer `ok: true` only after the change is stored. A change is
+stored when it survives a restart of the player.
+
+The player **MUST** answer each change request exactly once, on the
+request topic suffixed with `.response` (OVOS-MSG-1 §5.3):
+
+| Field | Type | Present | Meaning |
+|-------|------|---------|---------|
+| `name` | string | always | The `name` of the request, unchanged. An empty string when the request carried no string. |
+| `ok` | boolean | always | `true` when the state that the request asks for holds. |
+| `size` | number | on success | The number of top-level members after the request. `0` when no collection has the name. |
+| `created` | boolean | on success of `add` and `save` | `true` when no collection had the name before the request. |
+| `added` | number | on success of `add` | How many entries were appended. `0` when every entry was a repeat. |
+| `removed` | number | on success of `remove` and `delete` | How many top-level members were removed. |
+| `error` | string | on failure | One code from the table below. |
+| `reason` | string | on failure | A sentence for the log. A consumer **MUST NOT** speak or parse it. |
+
+To remove a `uri` that no member has, or to delete an unknown name, is
+not an error. Unless a code below applies, the answer carries `ok: true`
+and `removed: 0`.
+
+A failed request **MUST** leave every collection unchanged, and its
+`error` **MUST** be one of these codes. When more than one code
+applies, the player answers with any one of them.
+
+| `error` | Meaning |
+|---|---|
+| `invalid_name` | `name` is absent, is not a string, is empty after normalization (§4.4.3), or is longer than the player accepts. A player **MUST** accept a normalized name of up to 64 Unicode code points. |
+| `reserved` | The name belongs to a collection that these requests cannot change: a fixed name of §4.4.3, whether or not the player offers it, or another name that the player reserves. |
+| `invalid_entry` | The request names an entry that the player cannot use. The cases are below this table. |
+| `no_media` | The request needs now-playing or the queue, and the player has none. |
+| `exists` | `save` without `replace: true` names a collection that exists. |
+| `full` | The result exceeds the player's limit for one collection. |
+| `disabled` | Configuration turns stored collections off. |
+| `internal` | The player could not store the change, through no fault of the requester. |
+
+The code `invalid_entry` covers these cases:
+
+- `entries` is present and is not a non-empty array of valid media
+  entries (§4.5).
+- The `uri` of a `remove` is present and is not a non-empty string. The
+  player **MUST NOT** read such a value as an absent `uri`.
+- An entry cannot be played again from its stored form, such as the
+  track of an external OS player (§3.5).
+- An entry is nested deeper than the player accepts (§4.5.1).
+
+`ovos.common_play.collection.list` is answered on
+`ovos.common_play.collection.list.response` with
+`{"collections": [{"name": string, "size": number, "writable": boolean}, …]}`.
+The list **MUST** hold each user-curated collection that exists, and each
+derived collection that the player offers, also when it is empty. It
+holds nothing else, and "liked songs" **MUST NOT** appear in it. The
+order of the list is unspecified. In each item:
+
+- `name` is the fixed name of §4.4.3 for a collection that has one, and
+  the player's own name for another derived collection. For a
+  user-curated collection it is the name as it was written when the
+  collection was created. A later request that writes the name in
+  another form does not change it.
+- `size` is the number of entries that the §4.4.3 query returns.
+- `writable` is `true` when a change request from the session of the
+  query can act on the collection, and `false` in every other case.
+
+While configuration turns stored collections off, the code `disabled`
+applies to every change request. As an exception to the rule above, the
+list then holds no user-curated collection, and the §4.4.3 query answers
+the name of one with an empty `entries` list. The player answers for its
+derived collections as usual.
+
+A missing answer to a change request does not tell whether the change was
+made. Either no player accepts the request for that session, or the
+player is busy and makes the change later. A consumer that needs to know
+reads the collection (§4.4.3).
+
+This specification defines no request that renames a collection, reorders
+its members, or removes an entry from inside a playlist entry.
 
 ### 4.5 The media entry
 
@@ -482,10 +646,6 @@ This version of the spec leaves the following unresolved; implementers
 - **Track-state numeric codes** (§3.4) — the `TrackState` members
   (`disambiguation`, `queued`, `playing`, each qualified by
   `PlaybackType`, §3.5) are named but not yet numbered.
-- **Named collection mutation** (§4.4.3) — this version defines
-  read-only access to named stored collections; creating, renaming, or
-  writing to a collection (adding/removing entries, saving the active
-  queue as a collection) is not defined.
 
 Until these are assigned, `MediaState` and track-state values travel
 symbolically; a future version of this spec fixes their numeric codes
@@ -609,7 +769,9 @@ another session's playback.
 
 - control external MPRIS players via Role B, off by default and gated by
   configuration (§6.2);
-- accept a user-named output preference in a playback request (§4.2).
+- accept a user-named output preference in a playback request (§4.2);
+- accept requests that change named stored collections, in which case it
+  **MUST** accept all four and answer each one as §4.4.4 defines.
 
 ---
 
