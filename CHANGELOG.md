@@ -784,6 +784,14 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
+- §4.4.4 (new) — requests that change a named stored collection:
+  `ovos.common_play.collection.add`, `.remove`, `.save` and `.delete`,
+  each answered on its `.response` topic with `ok` and, on failure, an
+  `error` from a closed vocabulary. `ovos.common_play.collection.list`
+  lists the collections and says which are writable. Support is
+  optional. §4.6 loses the open item for collection mutation.
+- §4.4.3 — fixes the wire names `recently played` and `most played`
+  beside `liked songs`, and defines when two collection names are equal.
 - §3.1 — numeric codes for the `PlayerState` axis; the code, not the
   symbolic name, travels on the wire in state reports.
 - §4.2.1 (new) — the `ovos.common_play.play` payload: `media` (media
