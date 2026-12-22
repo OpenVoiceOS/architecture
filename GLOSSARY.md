@@ -88,7 +88,7 @@ open a PR adding it.
 | **Virtual Media Player** | The single addressable, per-session arbitration point that owns the now-playing track, playback queue, and transport state, regardless of which backend does the work ([OCP-1 §2](ocp-1.md)). |
 | **Media entry** | The object playback requests and state consumers exchange to describe one track — `uri`, `title`, `artist`, `status`, and related fields ([OCP-1 §4.5](ocp-1.md)). |
 | **`PlayerState`** | The transport axis of the Virtual Media Player — `STOPPED` / `PLAYING` / `PAUSED` ([OCP-1 §3.1](ocp-1.md)). |
-| **`MediaState`** | The loaded-media axis, independent of transport — `NO_MEDIA`, `LOADING`, `LOADED`, `BUFFERING`, `END_OF_MEDIA`, `INVALID_MEDIA` ([OCP-1 §3.2](ocp-1.md)). |
+| **`MediaState`** | The loaded-media axis, independent of transport — `UNKNOWN`, `NO_MEDIA`, `LOADING`, `LOADED`, `STALLED`, `BUFFERING`, `BUFFERED`, `END_OF_MEDIA`, `INVALID_MEDIA` ([OCP-1 §3.2](ocp-1.md)). |
 | **`transformer_id`** | The opaque, deployment-unique string identifying a transformer instance within its type in the orchestrator's per-type registry ([TRANSFORM-1 §1.1](transformer.md)). |
 | **Utterance cancellation** | The transformer-plugin contract for aborting an in-flight utterance from within a chain by setting the `canceled` / `cancel_reason` context keys — the only sanctioned way to abort a lifecycle mid-flight ([TRANSFORM-1 §8](transformer.md)). |
 | **Scheduler** | The single service that keeps schedules and fires their events ([SCHEDULER-1 §2](scheduler-1.md)). |

@@ -800,6 +800,28 @@ version 2: its `{{ … }}` sequences become substitution points, and its
   and state consumers; unknown fields are ignored by consumers.
   `length` counts in milliseconds with `-1` = unknown/live — one time
   convention across the media surface (OVOS-GUI-1 §3.4).
+- §4.2.1 — two optional fields on `ovos.common_play.play`.
+  `announce_end: false` stops the player from telling the user that the
+  queue ended. `record_history: false` keeps the playback out of the play
+  history. Both default to `true`, and both apply to the playback that
+  their request governs and to the end of its queue. This section defines that period, the end of the
+  queue, and the request that a state report belongs to.
+- §4.2.1 — a leaf of a nested playlist is a member of `playlist` at any
+  depth. When a `uri` repeats, the first leaf is the match.
+- §4.4, §4.4.1 — `ovos.common_play.status.response` is also a state
+  report: the player emits it after each change of `player_state` and
+  each time it selects another track. A state report derives from the
+  playback request that it belongs to. The snapshot of the change to
+  `STOPPED` carries `END_OF_MEDIA` for a natural end and in no other case.
+  The stop of an external OS player, and the end of an earlier track after
+  a new request, are not natural ends. A consumer reads a natural end from
+  no other report.
+- §4.6 — new open item: no message is defined with which a rendering skill
+  reports that its track played to its end.
+- §4.4.1 — `next_track` is also null when no entry follows. With nothing
+  loaded, `media_state` can also be `INVALID_MEDIA` after a failure to load.
+- §3.2 — numeric codes 0 to 8 for the `MediaState` axis, with the members
+  `UNKNOWN`, `STALLED` and `BUFFERED` added. §4.6 loses that open item.
 
 ### 1
 
