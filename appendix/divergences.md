@@ -319,14 +319,13 @@ defined by any spec** and should be removed or replaced:
   it is not.
 - **The persona pipeline is stoppable under its own
   `pipeline_id`** (PERSONA-1 §6, §8.6). The persona pipeline answers
-  the STOP-1 ping affirmatively for a session it holds a
-  conversation on, and is stopped by the ordinary per-skill stop
+  the STOP-1 ping affirmatively only while it generates a response
+  for the session, and is stopped by the ordinary per-skill stop
   dispatch addressed to its `pipeline_id` — no drain-list entry
-  and no stop-plugin configuration is involved. Current OVOS has
-  no persona pipeline in the stop cascade at all, so there is no
-  shipped behaviour to change; what the ruling forecloses is the
-  alternative shape, in which the stop plugin would have had to
-  know that persona exists.
+  and no stop-plugin configuration is involved. The stop plugin
+  does not know that persona exists. `ovos-persona` claims the ping
+  only while a response is streaming, as PERSONA-1 §6 requires. Its
+  stop handler ends the response but does not clear `persona_id`.
 - **Handler activity and response state are two session fields**
   (SESSION-1 §3, PIPELINE-1 §7.1, CONVERSE-1 §2.2). `active_handlers`
   (`{skill_id, activated_at}` objects) and `response_mode`

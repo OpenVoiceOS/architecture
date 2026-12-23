@@ -250,13 +250,19 @@ session by:
   `Match.updated_session`;
 - the **stop dispatch** (OVOS-STOP-1) — the persona pipeline
   **MUST** participate in the ordinary per-skill stop protocol under
-  its own `pipeline_id` (`pipeline_id ≡ skill_id`, PIPELINE-1 §7.0):
-  it answers the stop ping affirmatively when the message's session
-  has an active persona, and on the stop dispatch clears
-  `persona_id` for that session via the standard confirmation path.
-  "Stop" therefore ends a persona conversation everywhere, through
-  machinery OVOS-STOP-1 already defines — no drain-list entry and no
-  stop-plugin configuration is involved;
+  its own `pipeline_id` (`pipeline_id ≡ skill_id`, PIPELINE-1 §7.0).
+  Stop acts on a persona only while the persona is **answering** — its
+  handler is generating a response for the message's session (§8.1):
+  - while it is answering, the plugin **MUST** answer the stop ping
+    with `can_handle: true`. On the stop dispatch it **MUST** cease
+    generation (§8.6) and clear `persona_id` for that session via the
+    standard confirmation path;
+  - while it is not answering, the plugin **MUST NOT** answer the stop
+    ping with `can_handle: true`, even when the session has an active
+    persona: an active persona is not by itself current activity
+    (OVOS-STOP-1 §4.2). A stop dispatch can still arrive through the
+    recency fallback of OVOS-STOP-1 §4.1 step 5. The plugin **MUST**
+    treat it as a no-op and leave `persona_id` unchanged;
 - a **pipeline plugin** via handler-side session mutation
   (OVOS-SESSION-2 §2.6).
 
@@ -853,6 +859,9 @@ listing the intent names it dispatches on.
   Message per OVOS-MSG-1 §5 derivation semantics (PIPELINE-1 §9.6);
 - cease generation and return promptly on stop signals for its session
   (§8.6);
+- answer the stop ping with `can_handle: true` only while it is
+  answering for the message's session, and leave `persona_id`
+  unchanged on a stop dispatch that arrives at any other time (§6);
 - reply on `ovos.persona.answer` to every `ovos.persona.query` it
   receives, on every outcome, if it implements the out-of-band
   interface (§8.5).
@@ -925,9 +934,7 @@ listing the intent names it dispatches on.
   (OVOS-SESSION-2) — the SHOULD-project / MAY-internal state
   pathways and the mutation boundaries.
 - *Stop Pipeline Plugin Specification* (OVOS-STOP-1) — the stop
-  cascade a persona handler obeys during generation (§8.6), and the
-  §6.2 drain rules a deployment may extend to clear `persona_id`
-  (§6).
+  cascade a persona handler obeys during generation (§6, §8.6).
 - *Active Handlers and Interactive Response Specification*
   (OVOS-CONVERSE-1) — the conversation cycle that routes follow-up
   utterances to the persona plugin via `<pipeline_id>:converse`
