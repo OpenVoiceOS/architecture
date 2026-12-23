@@ -99,6 +99,14 @@ specifications.
 
 ### 2
 
+- §6, §8 — a stop signal acts on the session it names. The audio output
+  service MUST clear the pending items and terminate the playback of
+  `context.session.session_id` only, and MUST NOT remove or interrupt an
+  item of another session. This was a MAY, which contradicted
+  OVOS-STOP-1 §5.3: every component that performs user-visible activity
+  MUST cease activity for the session that `ovos.stop` carries. The same
+  rule applies to `ovos.audio.stop`. No topic and no payload changes.
+
 - §5.4 (new) — `ovos.audio.output.visemes`, the mouth shapes for a
   spoken item, emitted when the item begins playback: `visemes`, a
   list of `[code, end_offset]` pairs with offsets in seconds from the

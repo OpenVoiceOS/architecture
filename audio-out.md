@@ -87,7 +87,8 @@ audible output. It:
 - emits **output lifecycle signals** (§5) around each playback
   session;
 - responds to **stop signals** (§6) by clearing the queue and
-  terminating in-progress playback.
+  terminating in-progress playback for the session that the signal
+  names.
 
 A deployment **MAY** have no audio output service. The pipeline
 and handler lifecycle are unaffected by its absence.
@@ -239,8 +240,9 @@ participants and their audio is delivered via
 - **FIFO**. Items are dequeued in the order they were enqueued.
 - **Sequential**. Each item plays to completion before the next
   item begins.
-- **Clearable**. On a stop signal (§6), the queue is emptied of
-  all pending items and any in-progress playback is terminated.
+- **Clearable**. On a stop signal (§6), the pending items of the
+  session that the signal names are removed from the queue, and
+  in-progress playback of that session is terminated.
 
 **Queued sounds** use topic `ovos.audio.queue`:
 
@@ -424,12 +426,19 @@ A renderer **SHOULD** treat a code outside this set as `"4"`.
 
 ## 6. Stop integration
 
-When the audio output service receives a stop signal, it:
+A stop signal carries `context.session.session_id` (OVOS-MSG-1 §4),
+and the audio output service **MUST** act on that session only. When
+it receives a stop signal, it:
 
-1. **clears** the scheduled playback queue of all pending items;
-2. **terminates** any in-progress scheduled playback;
-3. **emits** `ovos.audio.output.ended` if a playback session was
-   active.
+1. **clears** the pending items of that session from the scheduled
+   playback queue;
+2. **terminates** in-progress scheduled playback of that session;
+3. **emits** `ovos.audio.output.ended` if this ends an active
+   playback session (§5.1).
+
+A stop signal **MUST NOT** remove or interrupt an item of another
+session. A stop signal for a session that has no pending item and no
+in-progress playback changes nothing.
 
 Instant sounds (§4.2) are not affected by stop signals — they play
 to completion regardless.
@@ -440,9 +449,6 @@ The stop signal topics are:
 |-------|---------|
 | `ovos.audio.stop` | Stop audio output. |
 | `ovos.stop` | Universal stop broadcast (OVOS-STOP-1). |
-
-Both signals carry `context.session.session_id` (OVOS-MSG-1 §4).
-The audio output service **MAY** scope its response to that session.
 
 **Barge-in is deployer policy.** Whether wake-word detection during
 active playback interrupts that playback ("barge-in") is not fixed
@@ -489,7 +495,9 @@ obligation on receiving a stop signal is the sequence above.
 - emit `ovos.audio.output.started` when a playback session begins
   (§5.1);
 - emit `ovos.audio.output.ended` when a playback session ends (§5.2);
-- clear the scheduled queue and terminate playback on stop signals (§6);
+- on a stop signal, clear the pending items and terminate the
+  playback of the session in `context.session.session_id`, and leave
+  every other session unchanged (§6);
 - emit `ovos.mic.listen` after playback when the last item carries
   `listen: true` (§4.4);
 - suppress `ovos.mic.listen` when playback ends due to a stop signal (§4.4, §6).
@@ -501,11 +509,7 @@ obligation on receiving a stop signal is the sequence above.
 - pass the synthesized audio through the TTS-transformer chain
   before enqueueing (§3.3);
 - emit `ovos.audio.output.visemes` when a spoken item with mouth
-  shapes begins playback (§5.4);
-
-### An audio output service **MAY**:
-
-- scope stop responses to the `context.session.session_id` in the stop signal (§6).
+  shapes begins playback (§5.4).
 
 ---
 
