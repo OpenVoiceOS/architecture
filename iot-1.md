@@ -524,7 +524,7 @@ A pipeline plugin (OVOS-PIPELINE-1) does that work. It decides which
 `device_id` values the user means. One matcher then gives the same
 experience over every provider. The plugin:
 
-- **SHOULD** decline an utterance when no device fits it, so that the next
+- **MUST** decline an utterance when no device fits it, so that the next
   plugin can match.
 - **MUST NOT** send a command during `match`.
 - **MUST** derive a command with `forward` (OVOS-MSG-1 §5.1), so that a rule
@@ -536,6 +536,12 @@ When the user names a place, the plugin compares the words with
 place means the light nearby. When the session has a `site_id`, the plugin
 **SHOULD** then look first at the devices with an equal `site_id`.
 
+Of the devices that fit the words, the plugin **MUST** consider only those
+that have the capability or the field that the user asked for. When none has
+it, the plugin says so (§6.1). It **MUST NOT** send another capability in its
+place, except `turn_off` for `stop` (§6.2). "Open the front door" does not
+send `unlock` to a lock.
+
 When several devices fit equally well and the user asked for one, the plugin
 **SHOULD** ask which one.
 
@@ -544,8 +550,10 @@ When several devices fit equally well and the user asked for one, the plugin
 The set of capabilities is closed (§3.1) so that a plugin can know the
 language for all of it. A pipeline plugin that controls devices **MUST**
 understand the requests of this section, in every language that it supports.
-How it matches them is its own choice. A language that lacks a request is a
-defect of the plugin.
+How it matches them is its own choice. The plugin understands a request when
+the usual phrases for it give a match with the intent name below. It supports
+a language when it declares an intent in that language (OVOS-PIPELINE-1 §10).
+A language that lacks a request is a defect of the plugin.
 
 **Operating.** The plugin **MUST** understand a request for each capability:
 
@@ -566,35 +574,68 @@ defect of the plugin.
 | `pause_playback`, `resume_playback` | "pause the TV" |
 | `next_playback`, `previous_playback` | "next song on the radio" |
 
-A capability whose value is a number **MUST** be understood as an exact
-value, as more or less, and as the least or the most.
+A capability whose value is a number **MUST** be understood as an exact value
+and as more or less. One whose value is a percentage **MUST** also be
+understood as the least and the most. The plugin converts a value that the
+user gives in another unit.
 
 **Asking.** The plugin **MUST** also understand these questions:
 
 | Question | Example |
 |----------|---------|
 | the value of each state field of §3.1 | "how bright is the lamp?" |
-| whether a state field has a value | "is the front door locked?" |
+| whether a state field has a given value | "is the front door locked?" |
 | each quantity of the table in §3.2 | "what is the temperature in the bedroom?", "is the window open?" |
-| how many devices, and which | "how many lights are on?", "which windows are open?" |
+| how many devices have a given state or reading, and which | "how many lights are on?", "which windows are open?" |
+| whether a device can be reached | "is the printer online?" |
 | where a device is | "where is the desk lamp?" |
+
+The plugin **SHOULD** answer for any other quantity that it has words for.
 
 **Naming the devices.** Each request **MUST** work for one device by its
 name, for the devices of a type or a standard name in a place, for those near
-the user, and for all of them.
+the user when the session has a `site_id`, and for all of them. A `scene` is
+activated only by its name.
+
+An operation that names no device, type or place, such as "a bit brighter",
+is for the devices of the last command in the session. The plugin **MUST**
+decline when there are none, or when they do not have the capability. It
+**MUST** also decline these, because they belong to others:
+
+- a question that names no device, type or place, such as "what is the
+  temperature?".
+- a request about playback, volume or muting that names no device.
+- a request to turn off or stop an alarm, when only an `alarm_system` fits and
+  the user did not use the words for one. It is about an alarm clock.
 
 **Answering.** The plugin **MUST** tell the user when the device cannot do what
-was asked, and when a command failed for some or all of the devices. It
-**SHOULD** give the reason of §4.1 in its own words. When no device fits, it
-declines the utterance as above.
+was asked, and when a command failed or got no answer for some or all of the
+devices. It **SHOULD** give the reason of §4.1 in its own words. `cancelled`
+is not a failure. When the value that the user asks for is not known, or the
+device is not `online`, the plugin **MUST** say so, and **MUST NOT** give the
+last value as the present one. When no device fits, it declines the utterance.
 
-**Intent names.** The `intent_name` of a match for an operation **MUST** be
-the name of the capability, except that `stop` for a named device is
-`stop_device`. For a question it **MUST** be `report_state`, `report_reading`,
-`count_devices`, `list_devices` or `report_place`. With names that are fixed,
-a deployer can deny one operation to one session with
-`session.blacklisted_intents` (OVOS-PIPELINE-1 §5.4). A device beside the
-front door can then control the lights but not the lock.
+**Intent names.** The `skill_id` of a match **MUST** be the `pipeline_id` of
+the plugin. The `intent_name` for an operation **MUST** be the name of the
+capability, except that `stop` for a named device is `stop_device`. For a
+question it **MUST** be `report_state`, `report_reading`, `count_devices`,
+`list_devices` or `report_place`. A plugin that chooses the operation in its
+handler, such as one that uses a language model, **MAY** use another name.
+
+**Denying an operation.** A deployer denies an operation to a session with the
+entry `<pipeline_id>:<capability>` in `session.blacklisted_intents`
+(OVOS-PIPELINE-1 §5.4), once for each plugin that controls devices. For the
+stop of a named device, the entry has `stop_device`. So that the denial holds:
+
+- The plugin **MUST** check the entry for each capability before it sends it,
+  also when the match had another name, and tell the user when it is denied.
+- A brightness of 0 counts as `turn_off`.
+- When the operation that the user asked for is denied, the plugin **MUST
+  NOT** do another one in its place.
+
+The list does not see what a `scene` does, does not tell one device from
+another, and binds no other consumer. A rule that needs this belongs in the
+manager (§1.1).
 
 ### 6.2 Stopping a device
 
@@ -602,23 +643,25 @@ A user can stop a device in three ways. The plugin **MUST** support each one
 for the devices that have `stop`.
 
 **The user names the device**: "stop the blinds", "stop all the machines".
-The plugin sends `stop`, whoever started the device. When a named device has
-no `stop` but has `turn_off`, the plugin sends `turn_off`. When a group has
-no `stop`, the plugin sends it to each member that has it.
+The plugin sends `stop`, whoever started the device. When the user gave the
+name of one device, and it has no `stop` but has `turn_off`, the plugin sends
+`turn_off`. When a group has no `stop`, the plugin sends it to each member
+that has it.
 
 The match for a named device is `stop_device` (§6.1), because OVOS-STOP-1 §2
-reserves `stop`. A deployment **SHOULD** place a stop stage that
-matches more than a bare "stop" after this plugin, so that "stop the vacuum"
-reaches it.
+reserves `stop`. A deployment **SHOULD** place a stop stage that matches more
+than "stop" and "stop everything" after this plugin, so that "stop the
+vacuum" reaches it.
 
 **The user says only "stop"**. The stop plugin of OVOS-STOP-1 decides what
-the user means. A command from this plugin makes it an active handler of the
-session, so it takes part in that decision:
+the user means. A dispatch to this plugin makes it an active handler of the
+session (OVOS-PIPELINE-1 §7.1), so it takes part in that decision:
 
-- It answers `ovos.stop.ping` with `can_handle: true` when a device of its
-  last command in the session is still started, and with `false` otherwise.
-- On `<pipeline_id>:stop` it sends `stop` to the devices of that command. When
-  there is none, it sends nothing.
+- It answers `ovos.stop.ping` with `can_handle: true` when a device is still
+  started by its last command in the session that started one, and with
+  `false` otherwise.
+- On `<pipeline_id>:stop` it sends `stop` to the devices of that command that
+  are still started. When there is none, it sends nothing.
 
 "Close the blinds" and then "stop" leaves the blinds half closed. A vacuum
 that started an hour before goes on.
@@ -626,16 +669,16 @@ that started an hour before goes on.
 **The user says "stop everything"**. On `ovos.stop` the plugin sends `stop`
 to every device that the session started and that is still started.
 
-A device is **started** from the moment that it accepts a `turn_on`, a
-`change_position`, a `change_speed` or a `resume_playback` from the session.
-It is started no longer when it reports `active` as `false` afterwards, when
+A device that has `stop` is **started** from the moment that it accepts a
+`turn_on`, a `change_position`, a `change_speed` or a `resume_playback` from
+the session. It is started no longer when it reports `active` as `false` afterwards, when
 another session commands it, or when a time that the deployer sets is over.
 The plugin keeps the started devices as OVOS-SESSION-2 §2.4 describes. A
 device that a scene or a schedule moved was not started by the session.
 
 The last two ways **MUST NOT** stop a device that the session did not start.
-The manager and the providers do not act on `ovos.stop`, because the plugin
-that sent the command does.
+The manager and the providers do not act on `ovos.stop`, because the component
+that sent the command does (OVOS-STOP-1 §5.3).
 
 A spoken "stop" is not a safety function. A machine that can hurt a person
 needs an emergency stop of its own.
@@ -674,7 +717,9 @@ base name is the standard name:
 
 The layout and parity rules of OVOS-INTENT-2 §2 apply to them, with the
 plugin in the place of the skill. A language that lacks a name is a defect of
-the plugin.
+the plugin. The files **MAY** be core resources (OVOS-INTENT-2 §2.1), so that
+several plugins share one set. A plugin that does not match with word lists
+needs only the `.dialog`.
 
 `kitchen.voc` holds "kitchen" in English and "cozinha" in Portuguese. The
 words of `alarm_system` **MUST NOT** include a word that also means an alarm
@@ -682,7 +727,7 @@ clock.
 
 ### 7.3 Matching and speaking
 
-The plugin compares whole names, after the normalization of OVOS-INTENT-1 §2.
+The plugin compares names after the normalization of OVOS-INTENT-1 §2.
 It compares places only with places, devices only with devices, and the same
 for the other kinds.
 
@@ -690,15 +735,21 @@ for the other kinds.
    people gave (§2.8), or stand for one or more standard names.
 2. A place or a device has a standard name when one of its own names is a word
    for it in any language that the plugin supports. A device also has the
-   standard name of its `device_type`.
+   standard name of its `device_type`, and the one that a name of it contains
+   as whole words: "Kitchen window" is a `window`. The longest such word
+   counts, and a name that contains two standard names gives neither.
 
 A user who says "cozinha" then finds the place that the provider calls
 "Kitchen". For a device, a name that people gave comes before a standard name.
 
 The plugin speaks the word that the user said. When the user said none, and
-the place or device has exactly one standard name of its own, the plugin
-**SHOULD** speak the `.dialog` of that name. Otherwise it speaks the name as
-it is. It **MUST NOT** offer a choice between two equal words.
+one whole name of the place or device is a word for a standard name, the
+plugin **SHOULD** speak the `.dialog` of that name. Otherwise it speaks the
+name as it is.
+
+The plugin **MUST NOT** offer a choice between two equal words. It adds the
+place of each device. When that does not separate them, it says that it cannot
+tell them apart, and sends no command.
 
 ---
 
@@ -787,16 +838,22 @@ class AcmeBulb(Bulb):
 - take no cause and no place from the context of a notification (§4.3).
 - bound its wait for an answer (§2.1).
 
-### 9.4 A conforming pipeline plugin MUST also
+### 9.4 A conforming pipeline plugin that controls devices MUST also
 
 - understand a request for every capability and every question of §6.1, for
   each way to name the devices, in every language it supports.
-- use the intent names of §6.1.
+- decline what belongs to others, and an utterance that no device fits (§6,
+  §6.1).
+- use the intent names of §6.1, check a denied operation before it sends a
+  command, and do no other in its place (§6.1).
+- send only the capability that the user asked for (§6).
+- never give a last known value as the present one (§6.1).
+- offer no choice between equal words (§7.3).
 - tell the user when a device cannot do what was asked, or a command failed
   (§6.1).
 - compare a spoken name with every name and alias, in any language (§2.8).
-- have the `.voc` and the `.dialog` of every standard name in every language
-  it supports (§7.2).
+- have the resources of §7.2 for every standard name in every language it
+  supports.
 - send no command during `match`, and derive each one with `forward` (§6).
 - activate a scene only when the user named it (§6).
 - stop a device that the user names, and take part in the two ways to stop of
