@@ -180,8 +180,10 @@ In all routing modes:
 - On matching a Message by any routing signal, the bridge MUST
   relay it to the corresponding external participant.
 - The bridge MUST relay `Message.context` unchanged in both
-  directions, with exactly one exception: the `session_id`
-  translation defined earlier in this section. What a bridge does
+  directions, except for the `session_id` translation defined earlier
+  in this section, the `source` of §3.1 and of this section, the
+  `site_id` of §3.3, and a change that a layer-2 system makes to an
+  inbound Message (§4.1). What a bridge does
   to fit its own external transport is a layer-2 concern outside
   this specification and MUST NOT alter the Message as seen by a
   conformant peer on either side.
@@ -243,12 +245,13 @@ session state per **OVOS-SESSION-2 §2**; when carrying a session on
 behalf of such a participant, the bridge **MUST NOT** inspect or
 modify the session content on its own initiative.
 
-A layer-2 system (§4.1) MAY apply policy mutations to the session
-after extraction and before bus injection — this is an additional
-layer operating on top of the transparent bridge, not a violation
-of it. The bridge's transparency obligation is that it does not
-alter the session on its own initiative; layer-2 policy is a
+A layer-2 system (§4.1) MAY change the session and the other keys of
+`Message.context` after extraction and before bus injection — this is
+an additional layer operating on top of the transparent bridge, not a
+violation of it. The bridge's transparency obligation is that it does
+not alter the session on its own initiative; layer-2 policy is a
 deliberate deployment-level decision separate from the bridge itself.
+The outbound session carries such a change back to the participant.
 
 In this mode, the client is responsible for merging updated sessions
 from `ovos.utterance.handled` (**PIPELINE-1 §9.5**) and for sending
@@ -298,8 +301,10 @@ boundary. The bridge ensures every inbound Message carries a valid session
 ### 4.1 Policy injection via session fields
 
 A layer-2 system (see **OVOS-MSG-1 §3.4**) MAY mutate the session
-object at the bridge boundary before the message is placed on the
-internal bus. Because the orchestrator and plugins read session
+object, and any other key of `Message.context`, at the bridge boundary
+before the message is placed on the internal bus. The routing keys
+`source` and `destination` stay governed by §3.1 and §3.2. Because the
+orchestrator and plugins read session
 fields to determine what to process, any field set or restricted at
 the boundary is automatically enforced downstream — no
 bridge-to-orchestrator protocol is needed.
@@ -308,9 +313,11 @@ The session fields available for injection are catalogued in
 **OVOS-SESSION-1 §3**. Each is owned by the specification that
 defines its semantics. The bridge need not understand any of them;
 it carries them transparently. A layer-2 system SHOULD limit
-mutations to fields registered in **OVOS-SESSION-1 §3**; overwriting
-client-owned fields violates the client-authority rule of
-**OVOS-SESSION-2 §2**.
+mutations of the session to fields registered in **OVOS-SESSION-1 §3**.
+It MAY change a field that the client declares: the client is the store
+of its session (**OVOS-SESSION-2 §2.5**), and the layer-2 system decides
+what enters the bus. A client can not rely on the session that reaches
+the bus being the one it sent.
 
 **The gate invariant.** A boundary component that injects policy
 fields — any `blacklisted_*` array, or a restricted `pipeline` —
@@ -595,8 +602,8 @@ buffer them indefinitely.
 
 - stamp a unique identifier in `context.source` for every inbound
   message (§3.1);
-- preserve the `session` object's content and structure during relay
-  (§3.4);
+- preserve the `session` object's content and structure during relay,
+  except for the changes that §3.2 lists (§3.4);
 - relay every matched message to the corresponding external
   participant, regardless of which routing signal produced the match
   (§3.2);
@@ -616,9 +623,10 @@ buffer them indefinitely.
   to a hardened minimum topic set or performing `session_id` NAT;
 - perform "topology hiding" by overwriting the `source` of outbound
   messages with a generic assistant ID (§3.2);
-- mutate the `session` object to inject layer-2 policy or metadata
-  before bus injection (§4.1) — a deployment-level decision distinct
-  from the relaying-mode transparency obligation of §3.4.1;
+- mutate the `session` object and the other keys of `Message.context`
+  to inject layer-2 policy or metadata before bus injection (§4.1) — a
+  deployment-level decision distinct from the relaying-mode
+  transparency obligation of §3.4.1;
 - connect spec-compliant voice-OS deployments as peers (§4.2);
 - relay intent registration messages from satellite-side skills to
   the hub, and emit `ovos.skill.deregister` on satellite disconnect

@@ -345,8 +345,8 @@ concern.
 
 **Layer-2 systems.** A *layer-2 system* is a system that composes the
 mechanisms of this specification without extending the envelope: it
-reads and writes `source`, `destination`, and the fields of `session`
-that it owns, and derives whatever behaviour it needs — authentication,
+reads and writes `source`, `destination`, `session` and the other keys
+of `context`, and derives whatever behaviour it needs — authentication,
 authorization, multi-tenant routing, remote participation — from those
 values alone. It adds no top-level key, no derivation, and no
 correlation mechanism. The **assistant core** — the components that
