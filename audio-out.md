@@ -309,10 +309,11 @@ output service **MUST** emit `ovos.mic.listen` after all audio for
 that utterance has completed and after `ovos.audio.output.ended`
 (§5.2).
 
-When a stop signal (§6) ends the playback of a session, the audio
-output service **MUST NOT** emit `ovos.mic.listen` for that session,
-regardless of the `listen` flag. The `listen` flag of an item of
-another session stays in effect.
+When a stop signal (§6) arrives, the audio output service **MUST NOT**
+emit `ovos.mic.listen` for an `ovos.utterance.speak` Message of the
+named session that it received before the signal, regardless of the
+`listen` flag. The `listen` flag of a Message of another session stays
+in effect.
 
 The remote-client path (`ovos.utterance.speak.b64`) does not enqueue
 into the scheduled queue and so never reaches `ovos.audio.output.ended`;
@@ -439,12 +440,20 @@ stop signal names. On a stop signal, the audio output service
 
 1. **remove** the pending items of that session from the scheduled
    playback queue;
-2. **terminate** the in-progress scheduled playback of that session;
-3. **emit** `ovos.audio.output.ended` if this ends an active
+2. **discard** each `ovos.utterance.speak` Message of that session that
+   it received before the signal and whose audio is not in the queue
+   yet, at any stage of §3: that speech does not play;
+3. **terminate** the in-progress scheduled playback of that session;
+4. **emit** `ovos.audio.output.ended` if this ends an active
    playback session (§5.1).
 
-The audio output service **MUST NOT** remove or interrupt an item of
-another session.
+The audio output service **MUST NOT** remove, discard or interrupt an
+item of another session.
+
+A stop signal places no requirement on the remote-client path (§3.4).
+The audio output service **MAY** emit `ovos.audio.speech` for a session
+after a stop signal names it. The client that plays the audio applies
+the stop to it.
 
 Instant sounds (§4.2) are not affected by stop signals — they play
 to completion regardless.
@@ -504,17 +513,20 @@ are those of this section and §4.4.
 - emit `ovos.audio.output.ended` when a playback session ends (§5.2);
 - on a stop signal, remove the pending items of the session that the
   signal names (§6);
+- on a stop signal, discard the speech of the named session that it
+  received before the signal and that is not in the queue yet (§6);
 - on a stop signal, terminate the in-progress playback of the session
   that the signal names (§6);
 - emit `ovos.mic.listen` after playback when the last item carries
   `listen: true` (§4.4);
-- when a stop signal ends the playback of a session, suppress
-  `ovos.mic.listen` for that session (§4.4, §6).
+- when a stop signal arrives, suppress `ovos.mic.listen` for the
+  `ovos.utterance.speak` Messages of the named session that it received
+  before the signal (§4.4, §6).
 
 ### An audio output service **MUST NOT**:
 
-- on a stop signal, remove or interrupt an item of a session that the
-  signal does not name (§6).
+- on a stop signal, remove, discard or interrupt an item of a session
+  that the signal does not name (§6).
 
 ### An audio output service **SHOULD**:
 

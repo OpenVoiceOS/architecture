@@ -103,8 +103,10 @@ specifications.
   audio output service MUST remove the pending items and terminate the
   playback of `context.session.session_id` only, and MUST NOT remove or
   interrupt an item of another session. A stop signal without a session
-  names `"default"` (OVOS-SESSION-1 §2.1). A stop suppresses
-  `ovos.mic.listen` for the session it names only. To scope the
+  names `"default"` (OVOS-SESSION-1 §2.1). A stop also discards the
+  speech of that session that is still in preparation, and it suppresses
+  `ovos.mic.listen` for the session it names only. It places no
+  requirement on `ovos.utterance.speak.b64`. To scope the
   response to the session was a MAY, which contradicted OVOS-STOP-1
   §5.3: every component that performs user-visible activity MUST cease
   activity for the session that `ovos.stop` carries. The same rule
