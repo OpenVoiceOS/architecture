@@ -109,15 +109,34 @@ pipeline.
 
 ---
 
-## Dismiss via stop cascade
+## Stop while a persona is answering
 
-This is deployment-specific. A deployment that wires stop to clear
-`persona_id` typically does so in its stop pipeline plugin's
-cascade step, setting `persona_id` to absent in the session before
-or after emitting the stop dispatch. The persona plugin then detects
-the cleared field on the next utterance (if any) and emits
-`ovos.persona.dismissed`. There is no dedicated stop↔persona bus
-event; the session field change is the signal.
+Stop ends the answer of a persona, and the persona stays active
+(PERSONA-1 §6.1):
+
+```
+ovos.utterance.handle            [utterances=["stop"], session={persona_id: "alice"}]
+  │
+  ├─ pipeline: stop
+  │    ovos.stop.ping
+  │    ovos.stop.pong             [skill_id=<pipeline_id>, can_handle=true]
+  │                               ← "alice" is generating or speaking an answer
+  │    → Match (skill_id=<pipeline_id>, intent_name="stop")
+  │
+  <pipeline_id>:stop
+    ovos.intent.handler.start
+    [handler ceases generation]
+    ovos.audio.stop               → the audio output service ends the speech
+    ovos.intent.handler.complete
+  ovos.utterance.handled          [session={persona_id: "alice"}]
+```
+
+A persona that is not answering does not claim the ping. The stop
+plugin can still select it (STOP-1 §4.1) and dispatch
+`<pipeline_id>:stop`. The persona plugin then emits `ovos.audio.stop`,
+which ends the speech of a client that plays its own audio and changes
+nothing when the session has no speech. The user ends the chat with a
+release command.
 
 ---
 

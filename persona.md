@@ -12,7 +12,7 @@ pipeline-positioning constraints that let the orchestrator enforce
 deterministic skills-first behaviour with personas acting as a
 fallback layer.
 
-It builds on eight companion specifications:
+It builds on nine companion specifications:
 
 - the *Utterance Lifecycle and Pipeline Specification*
   (OVOS-PIPELINE-1) — the pipeline-plugin contract, the `Match`
@@ -31,7 +31,9 @@ It builds on eight companion specifications:
   (OVOS-CONVERSE-1) — the conversation cycle that routes follow-up
   utterances to the persona plugin during multi-turn interactions;
 - the *Stop Pipeline Plugin Specification* (OVOS-STOP-1) — the stop
-  cascade a persona handler must obey during generation;
+  cascade a persona handler must obey while it is answering;
+- the *Audio Output Service Specification* (OVOS-AUDIO-1) — the end
+  of playback and the stop of speech;
 - the *Locale Resource Formats Specification* (OVOS-INTENT-2) — the
   locale resource format the embedded persona commands are expressed
   in;
@@ -248,15 +250,6 @@ session by:
 - the **persona plugin itself** — detecting a release intent during
   `match` (§7.1 route 1) and clearing `persona_id` via
   `Match.updated_session`;
-- the **stop dispatch** (OVOS-STOP-1) — the persona pipeline
-  **MUST** participate in the ordinary per-skill stop protocol under
-  its own `pipeline_id` (`pipeline_id ≡ skill_id`, PIPELINE-1 §7.0):
-  it answers the stop ping affirmatively when the message's session
-  has an active persona, and on the stop dispatch clears
-  `persona_id` for that session via the standard confirmation path.
-  "Stop" therefore ends a persona conversation everywhere, through
-  machinery OVOS-STOP-1 already defines — no drain-list entry and no
-  stop-plugin configuration is involved;
 - a **pipeline plugin** via handler-side session mutation
   (OVOS-SESSION-2 §2.6).
 
@@ -277,6 +270,43 @@ When dismiss is detected, any in-progress generation for the session
 **SHOULD** cease. The persona's per-session state (conversation
 history, etc.) **SHOULD** be preserved for resumption if the same
 persona is re-summoned.
+
+### 6.1 Stop
+
+Stop is not a dismiss. It ends the answer of a persona, and the
+persona stays active.
+
+The persona pipeline **MUST** participate in the ordinary per-skill
+stop protocol (OVOS-STOP-1 §4) under its own `pipeline_id`
+(`pipeline_id ≡ skill_id`, PIPELINE-1 §7.0).
+
+A persona is **answering** for a session from the start of its handler
+(§8.1) until the handler has returned and the speech of the answer has
+ended. `ovos.audio.output.ended` (OVOS-AUDIO-1 §5.2) for the session
+marks the end of the speech. When no playback event for the session
+reaches the bus, as for a client that plays its own audio, the answer
+ends when the handler returns. An active persona is not by itself
+answering, and a persona that waits for a reply (§8.3) is not
+answering.
+
+While the persona is answering for the session of the message, the
+plugin **MUST** answer the stop ping with `can_handle: true`. While it
+is not answering for that session, the plugin **MUST NOT** answer the
+stop ping with `can_handle: true`.
+
+When `<pipeline_id>:stop` arrives, the plugin:
+
+- **MUST** cease the generation in progress for the session (§8.6);
+- **MUST** emit `ovos.audio.stop` (OVOS-AUDIO-1 §6), derived from the
+  dispatch, to end the speech of the answer.
+
+The dispatch can arrive while the persona is not answering, because
+the selection rules of OVOS-STOP-1 §4.1 do not require a positive
+pong. `ovos.audio.stop` then ends speech that the plugin can not
+observe, and it changes nothing when the session has no speech.
+
+The plugin **MUST** leave `persona_id` unchanged on every stop signal,
+`<pipeline_id>:stop` and `ovos.stop` alike.
 
 ---
 
@@ -545,7 +575,8 @@ the difference from the reply.
 
 A persona handler **MUST** check for stop signals during long-running
 generation and **MUST** cease generation and return promptly when a
-stop signal (OVOS-STOP-1) arrives for its session.
+stop signal (OVOS-STOP-1) arrives for its session. §6.1 defines the
+effect of a stop on the speech of the answer and on `persona_id`.
 
 ### 8.7 Persona discovery
 
@@ -697,7 +728,7 @@ compares the supported set against what it asked for.
 A deployment that includes persona stages **SHOULD** place them
 after deterministic intent-matching stages and after the stop stage,
 so that skills handle their intents first and the escape hatch can
-interrupt an active persona.
+interrupt the answer of a persona (§6.1).
 
 Persona stages **SHOULD** also be placed **after** a common query
 stage, if the deployment has one. OVOS-COMMON-QUERY-1 §12 states the
@@ -786,6 +817,7 @@ at different pipeline positions are conformant.
 | `ovos.persona.list.response` | persona → any component | Supported-identity listing (§8.7) |
 | `ovos.persona.register` | any component → persona | Runtime persona registration (§9) |
 | `ovos.persona.deregister` | any component → persona | Runtime persona deregistration (§9) |
+| `ovos.audio.stop` | persona → audio | End the speech of a stopped answer (§6.1, OVOS-AUDIO-1 §6) |
 | `ovos.persona.activated` | transitioning component → broadcast | A persona has become active for a session |
 | `ovos.persona.dismissed` | transitioning component → broadcast | A persona has been dismissed from a session |
 
@@ -795,13 +827,12 @@ at different pipeline positions are conformant.
 **Emission scope.** `ovos.persona.activated` and `ovos.persona.dismissed`
 **MUST** fire for every activation and every dismissal of a session's
 `persona_id`, whatever caused it — a self-summon or self-release
-matched under §7.1 route 1, an external summon or an external dismiss
-placed by a client, a pipeline plugin, or the orchestrator (§5, §6),
-or the stop dispatch clearing `persona_id` (§6). The component that
-performs the transition emits the event: the persona plugin when it
-sets or clears `persona_id` itself via `Match.updated_session` or the
-stop-dispatch confirmation path, and the component performing an
-external summon or dismiss otherwise. Consumers **MAY** rely on
+matched under §7.1 route 1, or an external summon or an external
+dismiss placed by a client, a pipeline plugin, or the orchestrator
+(§5, §6). The component that performs the transition emits the event:
+the persona plugin when it sets or clears `persona_id` itself via
+`Match.updated_session`, and the component performing an external
+summon or dismiss otherwise. Consumers **MAY** rely on
 `ovos.persona.activated` and `ovos.persona.dismissed` as the complete
 record of a session's persona transitions.
 
@@ -853,6 +884,13 @@ listing the intent names it dispatches on.
   Message per OVOS-MSG-1 §5 derivation semantics (PIPELINE-1 §9.6);
 - cease generation and return promptly on stop signals for its session
   (§8.6);
+- answer the stop ping with `can_handle: true` while it is answering
+  for the session of the message (§6.1);
+- emit `ovos.audio.stop`, derived from the dispatch, when
+  `<own_pipeline_id>:stop` arrives (§6.1);
+- not answer the stop ping with `can_handle: true` while it is not
+  answering for the session of the message (§6.1);
+- leave `persona_id` unchanged on every stop signal (§6.1);
 - reply on `ovos.persona.answer` to every `ovos.persona.query` it
   receives, on every outcome, if it implements the out-of-band
   interface (§8.5).
@@ -925,9 +963,9 @@ listing the intent names it dispatches on.
   (OVOS-SESSION-2) — the SHOULD-project / MAY-internal state
   pathways and the mutation boundaries.
 - *Stop Pipeline Plugin Specification* (OVOS-STOP-1) — the stop
-  cascade a persona handler obeys during generation (§8.6), and the
-  §6.2 drain rules a deployment may extend to clear `persona_id`
-  (§6).
+  cascade a persona handler obeys while it is answering (§6.1, §8.6).
+- *Audio Output Service Specification* (OVOS-AUDIO-1) — the end of
+  playback that ends an answer, and the stop of its speech (§6.1).
 - *Active Handlers and Interactive Response Specification*
   (OVOS-CONVERSE-1) — the conversation cycle that routes follow-up
   utterances to the persona plugin via `<pipeline_id>:converse`

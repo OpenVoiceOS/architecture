@@ -137,6 +137,16 @@ specifications.
 
 ### 2
 
+- §6, §6.1, §8.6, §11, §12 — stop acts on a persona only while the
+  persona is answering, and it ends the answer, not the chat. The
+  answer lasts until its speech has ended, so the plugin claims the
+  stop ping in that time. The plugin emits `ovos.audio.stop` on every
+  stop dispatch, to end the speech.
+  Every stop signal leaves `persona_id` unchanged. §6 required an
+  affirmative pong for every session with an active persona, against
+  OVOS-STOP-1 §4.2, and it cleared `persona_id` on the stop dispatch.
+  Breaking for a user or a deployment that ends a persona chat with
+  stop: a release command ends it.
 - §7.1 — embedded persona commands (summon, release, one-off query,
   list, check) are ordinary intents: expressed as locale intent/entity
   resources and matched with the standard intent machinery
