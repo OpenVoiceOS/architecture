@@ -747,60 +747,67 @@ predecessor for the Qt shell's notification popups.
   session-preservation requirements — than current implementations
   provide.
 
-### 5.9 Smart home (HOME-1)
+### 5.9 IoT devices (IOT-1)
 
-The specification is written from the contract of
-[`ovos-PHAL-plugin-home`](https://github.com/emkay-voice/ovos-PHAL-plugin-home)
-(its `SPEC.md`, draft 0.1), which is the reference implementation. Its
-brand plugins cover Home Assistant, openHAB, Homey, Hubitat,
-Zigbee2MQTT, Philips Hue, IKEA DIRIGERA, Shelly and LK IHC. Where the
-two differ, the plugin is the one to change:
+No shipped component speaks `ovos.iot.device.list`, `.get` or `.command`.
+Three implementations cover the same ground, and each supplies part of the
+design.
 
-| `ovos-PHAL-plugin-home` today | HOME-1 |
-|-------------------------------|--------|
-| `error` is an object, `{code, message}` | `error` is the code and `reason` the sentence, as in SCHEDULER-1 §4 (§4.1) |
-| the code `error` for its own failures | `internal` (§4.1) |
-| a target that fits no device: empty `results`, no `error` | `error: "no_match"` (§5.3) |
-| `contract` is the string `"0.1"` | the integer `1` (§4.2) |
-| `ovos.home.find` uses only a `site_id` in `data` | falls back to the site of the session (§4.3) |
-| `ovos.home.site.get` answers `""` for no room | `null` (§4.2) |
-| no `humidifier`, `media_player` or `camera` kind | §2.4 |
-| `ovos.home.get` also carries `people` and `sites`, and there are `person.arrived` and `person.left` events | not specified; a consumer ignores them |
-| `ovos.home.panel.*` topics for its control-panel page | not specified |
+**[`ovos-PHAL-plugin-commonIOT`](https://github.com/OVOSHatchery/ovos-PHAL-plugin-commonIOT)**
+(OVOSHatchery, unfinished) supplies the structure. Scanner plugins in the
+entry-point group `ovos.plugin.iot` hand device objects to one manager
+through "new device" and "lost device" callbacks. Each device class has a
+type and inherits the capabilities of its parent. Its scanners are
+[kasa](https://github.com/OVOSHatchery/ovos-iot-plugin-kasa),
+[lan](https://github.com/OVOSHatchery/ovos-iot-plugin-lan) and
+[bluetooth](https://github.com/OVOSHatchery/ovos-iot-plugin-bluetooth).
 
-#### Predecessors
+| commonIOT | IOT-1 |
+|-----------|-------|
+| `IOTScannerPlugin`, with `scan()` and a 30 second limit | a native device provider (§5) |
+| `ovos.iot.get.devices`, `ovos.iot.get.device`, subscribed in an early revision and removed since | `ovos.iot.device.list`, `ovos.iot.device.get` |
+| `ovos.iot.device.turn_on`, `.turn_off`, subscribed in the same revision and removed since | `ovos.iot.device.command` |
+| `ovos.iot.call.function`, removed when the capabilities arrived | none: the set of capabilities is closed (§3.1) |
+| `aliases`, a table from an address to a name, given to a scanner | names from the deployer (§5.3) |
+| `area`, with no defined format | `site_id` (§2.5) |
+| `mappings`, device ids with an equal `host` | `same_as` (§2.7) |
+| `bulbRGB`, `bulbRGBW` types | `bulb` with `change_color` |
+| `REPORT_COLOR`, `REPORT_BRIGHTNESS` capabilities | the field is in `state` |
+| `STOP_PLAYBACK` | `stop`, for every device that moves or works (§3.1) |
+| `BLINK_LIGHT`, `BEACON_LIGHT`, `GET_PICTURE` | not specified |
 
-No topic is renamed, so HOME-1 is class 1. Two earlier designs covered
-the same ground:
+**[`ovos-PHAL-plugin-home`](https://github.com/emkay-voice/ovos-PHAL-plugin-home)**
+(outside the OpenVoiceOS organization) has the most platforms, with providers for Home Assistant, openHAB, Homey, Hubitat,
+Zigbee2MQTT, Philips Hue, IKEA DIRIGERA, Shelly and LK IHC. It speaks
+`ovos.home.*`:
 
-- **`ovos-PHAL-plugin-homeassistant`** (archived) speaks
-  `ovos.phal.plugin.homeassistant.*` for one platform. HOME-1 runs next
-  to it. The topics that have a counterpart:
+| `ovos-PHAL-plugin-home` | IOT-1 |
+|-------------------------|-------|
+| brand | device provider |
+| `kind` | `device_type` |
+| `room`, and a table from `site_id` to room | `site_id` on the device (§2.5) |
+| `ovos.home.get`, `.device.get`, `.room.get` | `ovos.iot.device.list`, `.get` |
+| `aliases` of a room | `site_aliases` (§2.5) |
+| `ovos.home.find` | the pipeline plugin's work (§6, §7) |
+| `ovos.home.set` with `set` | `ovos.iot.device.command` with `value` |
+| `ovos.home.set` with `change` | `ovos.iot.device.command` with `change` |
+| `mode`, `heating`, `transition_ms`, and the `min` and `max` of a capability | not specified |
+| `button.pressed` events, `air_purifier`, `plant` and `weather` devices | not specified |
+| `needs_internet` and `hosts` of a brand | not specified |
+| `ovos.home.scene.activate` | `turn_on` on a `scene` device |
+| `ovos.home.changed`, `.updated` | `ovos.iot.device.changed`, `.found`, `.lost` |
+| `ovos.home.event`, and the rules for saying one aloud | not specified |
+| names, rooms, sites, pairing and the control panel over the bus | not specified (§1) |
 
-  | Predecessor topic | HOME-1 |
-  |-------------------|--------|
-  | `ovos.phal.plugin.homeassistant.get.devices` | `ovos.home.get` |
-  | `ovos.phal.plugin.homeassistant.get.device` | `ovos.home.device.get` |
-  | `ovos.phal.plugin.homeassistant.device.turn_on` / `.turn_off` | `ovos.home.set` with `on` |
-  | `ovos.phal.plugin.homeassistant.set.light.brightness` / `.set.light.color` | `ovos.home.set` with `brightness` (0–100 %, where the predecessor takes 0–255) / `color` |
-  | `ovos.phal.plugin.homeassistant.increase.light.brightness` / `.decrease.light.brightness` | `ovos.home.set` with `change` |
-  | `ovos.phal.plugin.homeassistant.device.state.updated` | `ovos.home.changed` |
-  | `ovos.phal.plugin.homeassistant.assist.intent` | none (HOME-1 §1) |
+**`ovos-PHAL-plugin-homeassistant`** (archived) speaks
+`ovos.phal.plugin.homeassistant.*` for one platform:
 
-- **`ovos-PHAL-plugin-commonIOT`** (OVOSHatchery, unfinished) has
-  scanner plugins in the entry-point group `ovos.plugin.iot`. Its
-  `ovos.iot.*` topics were sketched and never subscribed. A scanner is a
-  brand without a hub (HOME-1 §8.3), and its device types map like this:
-
-  | commonIOT device type | HOME-1 `kind` |
-  |-----------------------|---------------|
-  | `sensor` | `sensor` |
-  | `plug` | `outlet` |
-  | `switch` | `switch` |
-  | `bulb`, `bulbRGB`, `bulbRGBW` | `light`, with `color` and `color_temp` as capabilities |
-  | `heater`, `ac` | `climate` |
-  | `vent` | `fan` |
-  | `humidifier` | `humidifier` |
-  | `vacuum` | `vacuum` |
-  | `tv`, `radio`, `media_player` | `media_player` |
-  | `camera` | `camera` |
+| Predecessor topic | IOT-1 |
+|-------------------|-------|
+| `.get.devices`, `.get.device` | `ovos.iot.device.list`, `.get` |
+| `.device.turn_on`, `.device.turn_off` | `ovos.iot.device.command` |
+| `.set.light.brightness` (0 to 255), `.set.light.color` | `ovos.iot.device.command` with `change_brightness` (0 to 100) or `change_color` |
+| `.increase.light.brightness`, `.decrease.light.brightness` | `ovos.iot.device.command` with `change_brightness` and `change` |
+| `.device.state.updated` | `ovos.iot.device.changed` |
+| `.call.supported.function` | none: the set of capabilities is closed (§3.1) |
+| `.assist.intent` | none |

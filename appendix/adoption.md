@@ -31,7 +31,7 @@ criteria.
 | GUI service (GUI-1) | `ovos-gui` |
 | Bus bridge (BRIDGE-1) | `HiveMind-core` |
 | Scheduler (SCHEDULER-1) | `ovos-bus-client` |
-| Home manager (HOME-1) | `emkay-voice/ovos-PHAL-plugin-home`, outside the OpenVoiceOS organization |
+| Device manager (IOT-1) | none |
 
 No shipped relay rejects a malformed session carrier the way
 SESSION-1 §2.5 requires. The rejection duty exists only in
@@ -104,8 +104,8 @@ evidence and the spec-clause references each row summarizes.
 | OVOS-OCP-1 | partially implemented | The status answer omits `next_track`, and nested playlists are flattened rather than preserved. |
 | OVOS-SCHEDULER-1 | partially implemented | A bridge that rewrites a remote component's identity breaks the scheduler's identity comparison, which assumes the orchestrator's view of that identity is stable. |
 
-#### Home stack
+#### Device stack
 
 | Spec | Status | Largest gap |
 |------|--------|-------------|
-| OVOS-HOME-1 | partially implemented | `ovos-PHAL-plugin-home` speaks the topics, but its errors, `contract` value and device kinds differ from the spec. See [divergences.md](divergences.md) §5.9. |
+| OVOS-IOT-1 | proposed | No manager speaks the topics. Three implementations cover the same ground. See [divergences.md](divergences.md) §5.9. |

@@ -29,27 +29,24 @@ specifications.
   narrower window, or keep one part of the mechanism. A record that states
   no window takes the one cycle.
 
-## OVOS-HOME-1 — Smart Home Bus Contract
+## OVOS-IOT-1 — IoT Devices
 
 ### 1
 
-- New. Specifies the home as one model on the bus, whatever makes of
-  device it is built from: rooms, devices (`kind`, `capabilities`,
-  `state`), scenes, and the room each `site_id` stands in (§2), with
-  one state field and one unit for each capability (§3). One home
-  manager answers `ovos.home.get`, `.device.get`, `.room.get`,
-  `.site.get` and `.find`, which returns candidates instead of
-  guessing (§4). `ovos.home.set` takes devices, rooms or everything,
-  narrowed by kind, with absolute or relative values, and answers for
-  each device; `ovos.home.scene.activate` activates a scene (§5).
-  `ovos.home.changed`, `.updated` and `.event` are emitted by the
-  manager, which also decides which events are said aloud (§6). Names,
-  rooms, sites and brands are administered over the bus (§7). Brands
-  are plugins behind the manager, and §8 states what each side does.
-  The topics fall into read, control and admin groups for layer-2
-  systems (§9). Locks, alarm systems, gates and garage doors cannot be
-  controlled through it (§1.1). The class is 1: every topic is new, and
-  no existing topic changes.
+- New. Specifies devices on the bus, wherever they are and whatever
+  platform is behind them. A device has a type, a closed set of
+  capabilities, a state, an optional `site_id` with the names people use for
+  it, and the members of a group (§2, §3). One device
+  manager answers `ovos.iot.device.list`, `.get` and `.command`, and emits
+  `ovos.iot.ready` and `ovos.iot.device.found`, `.changed` and `.lost`
+  (§4). Device providers are plugins that supply proxy devices and have no
+  bus topics of their own (§5). Language belongs to the pipeline plugin (§6),
+  which has the words for a list of standard places and devices in each of
+  its languages (§7). A device that moves or works has `stop`, and the plugin
+  connects it to OVOS-STOP-1 (§3.1, §6.1).
+  The deployer decides who may operate a device, and a refusal has its own
+  error (§1.1). The class is 1: every topic is new, and no existing topic
+  changes.
 
 ## OVOS-SCHEDULER-1 — Scheduled Events
 
