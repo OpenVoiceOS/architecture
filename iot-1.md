@@ -24,7 +24,7 @@ It builds on these companion specifications:
 - **OVOS-SESSION-1**: the session, which carries the `site_id` of a user.
 - **OVOS-PIPELINE-1**: the pipeline plugin, which owns the language (§6).
 - **OVOS-STOP-1** and **OVOS-SESSION-2**: what "stop" means for a session,
-  and where a plugin keeps what it started (§6.1).
+  and where a plugin keeps what it started (§6.2).
 - **OVOS-INTENT-2**: the locale resources of the standard names (§7).
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be
@@ -41,13 +41,13 @@ This specification defines:
 - **capabilities and state** (§3): what a device can do and report.
 - the **bus protocol** (§4): list, get, command, and the notifications.
 - the **provider contract** (§5).
-- the **boundary with language** (§6).
-- the **standard names** of places and devices (§7).
+- the **language** (§6): what a pipeline plugin must understand.
+- the **standard names** of places, devices and colours (§7).
 - **conformance** (§9).
 
 It does **not** define:
 
-- the sentences a user can say, or the answer that is spoken.
+- the exact sentences a user can say, or the words of an answer.
 - the configuration of devices: pairing, credentials, names on a platform,
   and the layout of its areas belong to the provider or its platform.
 - automations, history and statistics.
@@ -539,7 +539,64 @@ place means the light nearby. When the session has a `site_id`, the plugin
 When several devices fit equally well and the user asked for one, the plugin
 **SHOULD** ask which one.
 
-### 6.1 Stopping a device
+### 6.1 What the plugin must understand
+
+The set of capabilities is closed (§3.1) so that a plugin can know the
+language for all of it. A pipeline plugin that controls devices **MUST**
+understand the requests of this section, in every language that it supports.
+How it matches them is its own choice. A language that lacks a request is a
+defect of the plugin.
+
+**Operating.** The plugin **MUST** understand a request for each capability:
+
+| Capability | What a user can ask |
+|------------|---------------------|
+| `turn_on`, `turn_off` | "turn on the lamp", "activate movie time" for a `scene` |
+| `change_brightness` | "set the lamp to 40 percent", "dim the lights", "full brightness" |
+| `change_color` | "make the lamp blue" |
+| `change_color_temperature` | "make the light warmer", "set it to 3000 kelvin" |
+| `change_position` | "open the blinds", "close the gate", "blinds halfway" |
+| `change_speed` | "fan to 50 percent", "faster" |
+| `change_temperature` | "set the heater to 21 degrees", "two degrees warmer" |
+| `change_volume` | "TV volume to 30", "turn the radio down" |
+| `mute`, `unmute` | "mute the TV" |
+| `lock`, `unlock` | "lock the front door" |
+| `arm`, `disarm` | "arm the alarm system" |
+| `stop` | §6.2 |
+| `pause_playback`, `resume_playback` | "pause the TV" |
+| `next_playback`, `previous_playback` | "next song on the radio" |
+
+A capability whose value is a number **MUST** be understood as an exact
+value, as more or less, and as the least or the most.
+
+**Asking.** The plugin **MUST** also understand these questions:
+
+| Question | Example |
+|----------|---------|
+| the value of each state field of §3.1 | "how bright is the lamp?" |
+| whether a state field has a value | "is the front door locked?" |
+| each quantity of the table in §3.2 | "what is the temperature in the bedroom?", "is the window open?" |
+| how many devices, and which | "how many lights are on?", "which windows are open?" |
+| where a device is | "where is the desk lamp?" |
+
+**Naming the devices.** Each request **MUST** work for one device by its
+name, for the devices of a type or a standard name in a place, for those near
+the user, and for all of them.
+
+**Answering.** The plugin **MUST** tell the user when the device cannot do what
+was asked, and when a command failed for some or all of the devices. It
+**SHOULD** give the reason of §4.1 in its own words. When no device fits, it
+declines the utterance as above.
+
+**Intent names.** The `intent_name` of a match for an operation **MUST** be
+the name of the capability, except that `stop` for a named device is
+`stop_device`. For a question it **MUST** be `report_state`, `report_reading`,
+`count_devices`, `list_devices` or `report_place`. With names that are fixed,
+a deployer can deny one operation to one session with
+`session.blacklisted_intents` (OVOS-PIPELINE-1 §5.4). A device beside the
+front door can then control the lights but not the lock.
+
+### 6.2 Stopping a device
 
 A user can stop a device in three ways. The plugin **MUST** support each one
 for the devices that have `stop`.
@@ -549,8 +606,8 @@ The plugin sends `stop`, whoever started the device. When a named device has
 no `stop` but has `turn_off`, the plugin sends `turn_off`. When a group has
 no `stop`, the plugin sends it to each member that has it.
 
-The match for a named device **MUST NOT** use the intent name `stop`, which
-OVOS-STOP-1 §2 reserves. A deployment **SHOULD** place a stop stage that
+The match for a named device is `stop_device` (§6.1), because OVOS-STOP-1 §2
+reserves `stop`. A deployment **SHOULD** place a stop stage that
 matches more than a bare "stop" after this plugin, so that "stop the vacuum"
 reaches it.
 
@@ -587,8 +644,8 @@ needs an emergency stop of its own.
 
 ## 7. Standard names
 
-People give the same names to most places and devices. This section fixes a
-list of them, so that a common name works in every language that the
+People give the same names to most places, devices and colours. This section
+fixes a list of them, so that a common name works in every language that the
 assistant speaks, also when the provider knows it in one language only.
 
 ### 7.1 The names
@@ -599,6 +656,8 @@ A standard name is an identifier, not a word that is spoken.
 |------|----------------|
 | places | `attic`, `balcony`, `basement`, `bathroom`, `bedroom`, `childrens_room`, `closet`, `dining_room`, `entrance`, `factory_floor`, `garage`, `garden`, `hallway`, `kitchen`, `laundry_room`, `living_room`, `meeting_room`, `office`, `outside`, `stairs`, `storage_room`, `tent`, `terrace`, `vehicle`, `warehouse`, `workshop` |
 | devices | each `device_type` of §2.4, and `bedside_lamp`, `ceiling_lamp`, `coffee_machine`, `desk_lamp`, `dishwasher`, `door`, `floor_lamp`, `fridge`, `lamp`, `motor`, `oven`, `phone`, `pump`, `speaker`, `thermometer`, `thermostat`, `valve`, `washing_machine`, `window` |
+| quantities | each quantity in the table of §3.2 |
+| colours | `blue`, `green`, `orange`, `pink`, `purple`, `red`, `turquoise`, `white`, `yellow` |
 
 A standard name never appears as a value on the bus, except where §2.4 uses
 it as a `device_type`. A `site_id` that looks like one is still opaque.
@@ -624,7 +683,8 @@ clock.
 ### 7.3 Matching and speaking
 
 The plugin compares whole names, after the normalization of OVOS-INTENT-1 §2.
-It compares places only with places, and devices only with devices.
+It compares places only with places, devices only with devices, and the same
+for the other kinds.
 
 1. The words of the user, in the language given to `match`, fit a name that
    people gave (§2.8), or stand for one or more standard names.
@@ -648,7 +708,8 @@ it is. It **MUST NOT** offer a choice between two equal words.
 `kitchen`:
 
 1. The pipeline plugin holds a copy of the devices (§4.3). It finds two of
-   type `bulb` with `site_id` `kitchen`, and matches the utterance.
+   type `bulb` with `site_id` `kitchen`, and matches the utterance with the
+   intent name `turn_off`.
 2. Its handler sends `ovos.iot.device.command` with both `device_id` values
    and `turn_off`.
 3. The answer has two results. The handler speaks.
@@ -728,13 +789,18 @@ class AcmeBulb(Bulb):
 
 ### 9.4 A conforming pipeline plugin MUST also
 
+- understand a request for every capability and every question of §6.1, for
+  each way to name the devices, in every language it supports.
+- use the intent names of §6.1.
+- tell the user when a device cannot do what was asked, or a command failed
+  (§6.1).
 - compare a spoken name with every name and alias, in any language (§2.8).
 - have the `.voc` and the `.dialog` of every standard name in every language
   it supports (§7.2).
 - send no command during `match`, and derive each one with `forward` (§6).
 - activate a scene only when the user named it (§6).
 - stop a device that the user names, and take part in the two ways to stop of
-  OVOS-STOP-1 for the devices that the session started (§6.1).
+  OVOS-STOP-1 for the devices that the session started (§6.2).
 
 ---
 

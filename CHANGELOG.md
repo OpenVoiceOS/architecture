@@ -41,9 +41,10 @@ specifications.
   `ovos.iot.ready` and `ovos.iot.device.found`, `.changed` and `.lost`
   (§4). Device providers are plugins that supply proxy devices and have no
   bus topics of their own (§5). Language belongs to the pipeline plugin (§6),
-  which has the words for a list of standard places and devices in each of
-  its languages (§7). A device that moves or works has `stop`, and the plugin
-  connects it to OVOS-STOP-1 (§3.1, §6.1).
+  which understands a request for every capability and a question for every
+  state, under fixed intent names (§6.1), and has the words for a list of
+  standard places, devices and colours in each of its languages (§7). A device that moves or works has `stop`, and the plugin
+  connects it to OVOS-STOP-1 (§3.1, §6.2).
   The deployer decides who may operate a device, and a refusal has its own
   error (§1.1). The class is 1: every topic is new, and no existing topic
   changes.

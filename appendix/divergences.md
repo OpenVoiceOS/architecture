@@ -772,7 +772,7 @@ type and inherits the capabilities of its parent. Its scanners are
 | `area`, with no defined format | `site_id` (§2.5) |
 | `mappings`, device ids with an equal `host` | `same_as` (§2.7) |
 | `bulbRGB`, `bulbRGBW` types | `bulb` with `change_color` |
-| `REPORT_COLOR`, `REPORT_BRIGHTNESS` capabilities | the field is in `state` |
+| `REPORT_STATUS`, `REPORT_COLOR`, `REPORT_BRIGHTNESS` capabilities | the field is in `state`, and the plugin answers questions about it (§6.1) |
 | `STOP_PLAYBACK` | `stop`, for every device that moves or works (§3.1) |
 | `BLINK_LIGHT`, `BEACON_LIGHT`, `GET_PICTURE` | not specified |
 
