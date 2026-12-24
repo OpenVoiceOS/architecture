@@ -261,6 +261,9 @@ A `global_stop` Match is returned in two cases:
 - generic stop with an `active_handlers` list that is empty or holds
   only the stop plugin's own entry (§4.1 step 1).
 
+A global stop covers every component with activity for the
+`session_id` in the Message, and no other session (§5.3).
+
 A generic stop with no positive pong responders does **not** trigger
 `global_stop`; it falls back to the recency-selected target (§4.1
 step 5).
@@ -389,7 +392,7 @@ stop stages MAY be interleaved with intent-matching stages.
 | `ovos.stop.pong` | skill → stop plugin | Stoppability response |
 | `<target_skill_id>:stop` | orchestrator → skill | Skill-directed stop dispatch |
 | `<stop_plugin_id>:global_stop` | orchestrator → stop handler | Global stop dispatch |
-| `ovos.stop` | stop handler → all | Universal stop broadcast |
+| `ovos.stop` | stop handler → all | Stop broadcast to every component, for the session in the message (§5.3) |
 
 Dispatch topics (`<…>:stop`, `<…>:global_stop`) fire the
 handler-lifecycle trio. No other topic in this table does.

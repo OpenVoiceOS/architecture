@@ -99,6 +99,27 @@ specifications.
 
 ### 2
 
+- §4.4, §6, §8 — a stop signal acts only on the session it names. The
+  audio output service MUST remove the pending items and terminate the
+  playback of `context.session.session_id` only, and MUST NOT remove or
+  interrupt an item of another session. A stop signal without a session
+  names `"default"` (OVOS-SESSION-1 §2.1). A stop also discards the
+  speech of that session that is still in preparation, and it suppresses
+  `ovos.mic.listen` for the session it names only. It places no
+  requirement on `ovos.utterance.speak.b64`. To scope the
+  response to the session was a MAY, which contradicted OVOS-STOP-1
+  §5.3: every component that performs user-visible activity MUST cease
+  activity for the session that `ovos.stop` carries. The same rule
+  applies to `ovos.audio.stop`. No topic and no payload changes.
+  Breaking for a sender that stops the audio of one session with a stop
+  signal in another session, such as a companion application or a
+  satellite in a named session that silences the local device. That
+  signal has no effect on the audio: the sender has to send it in the
+  session of the audio. A participant behind a bridge that maps
+  `session_id` reaches `"default"` only with a layer-2 grant
+  (OVOS-BRIDGE-1 §3.2). Breaking also for a service that applies a stop
+  signal to every session.
+
 - §5.4 (new) — `ovos.audio.output.visemes`, the mouth shapes for a
   spoken item, emitted when the item begins playback: `visemes`, a
   list of `[code, end_offset]` pairs with offsets in seconds from the

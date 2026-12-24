@@ -367,6 +367,13 @@ defined by any spec** and should be removed or replaced:
   markers: they are migration tooling, not part of the normative
   context shape, and are removed at the next major of
   `ovos-bus-client`.
+- **A stop signal acts on the session it names** (AUDIO-1 §6,
+  STOP-1 §5.3). Current `ovos-audio` does not read the session of a
+  stop signal: `PlaybackService.handle_stop` clears all pending speech,
+  speech in synthesis included, and ends the playback in progress. The
+  service enqueues only the
+  `"default"` session, so a stop that carries a named session silences
+  the local device.
 - **`ovos.intent.matched.intent_name` carries the full dispatch
   string, not the bare intent name** (PIPELINE-1 §9.2). The
   shipped orchestrator puts `<skill_id>:<intent_name>` in

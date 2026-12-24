@@ -139,9 +139,9 @@ signals are complementary, not alternatives.
 **Group signal: `site_id`.** If the bridge groups participants into
 logical or physical clusters (a household, an office, a tenant), it
 **MUST** use `context.session.site_id` (§3.3) to identify the group.
-Group-level routing (e.g. "all satellites in this household receive
-broadcast `ovos.stop`") is distinguished by `site_id`, not by
-enumerating individual `session_id` or `destination` values.
+Group-level routing (e.g. a notification for every satellite in the
+household) is distinguished by `site_id`, not by enumerating
+individual `session_id` or `destination` values.
 
 **Named-session output delivery.** A bridge that owns a named session MUST deliver that session's output requests to the participant holding that session. This covers the TTS speech and queued-sound requests scoped to **OVOS-AUDIO-1 §4.1**. How the audio payload is carried across the external channel remains a layer-2 concern outside this specification.
 
