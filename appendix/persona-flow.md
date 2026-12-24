@@ -109,10 +109,10 @@ pipeline.
 
 ---
 
-## Dismiss via stop cascade
+## Stop while a persona is answering
 
-Stop dismisses a persona only while the persona is answering
-(PERSONA-1 §6):
+Stop ends the answer of a persona, and the persona stays active
+(PERSONA-1 §6.1):
 
 ```
 ovos.utterance.handle            [utterances=["stop"], session={persona_id: "alice"}]
@@ -120,22 +120,23 @@ ovos.utterance.handle            [utterances=["stop"], session={persona_id: "ali
   ├─ pipeline: stop
   │    ovos.stop.ping
   │    ovos.stop.pong             [skill_id=<pipeline_id>, can_handle=true]
-  │                               ← "alice" is generating a response
+  │                               ← "alice" is generating or speaking an answer
   │    → Match (skill_id=<pipeline_id>, intent_name="stop")
   │
   <pipeline_id>:stop
     ovos.intent.handler.start
-    [handler ceases generation and clears persona_id]
-    ovos.persona.dismissed        [persona_id="alice", session_id="..."]
+    [handler ceases generation]
+    ovos.audio.stop               → the audio output service ends the speech
     ovos.intent.handler.complete
-  ovos.utterance.handled
+  ovos.utterance.handled          [session={persona_id: "alice"}]
 ```
 
-A persona that is not answering does not claim the ping, and "stop"
-leaves it active. When no other handler claims the ping either, the
-recency fallback (STOP-1 §4.1 step 5) can still dispatch
-`<pipeline_id>:stop`. The persona plugin treats that dispatch as a
-no-op. The user dismisses an idle persona with a release command.
+A persona that is not answering does not claim the ping. The stop
+plugin can still select it (STOP-1 §4.1) and dispatch
+`<pipeline_id>:stop`. The persona plugin then emits `ovos.audio.stop`,
+which ends the speech of a client that plays its own audio and changes
+nothing when the session has no speech. The user ends the chat with a
+release command.
 
 ---
 
