@@ -746,3 +746,61 @@ predecessor for the Qt shell's notification popups.
   fan-in) with a tighter normative core — source-stamping and
   session-preservation requirements — than current implementations
   provide.
+
+### 5.9 Smart home (HOME-1)
+
+The specification is written from the contract of
+[`ovos-PHAL-plugin-home`](https://github.com/emkay-voice/ovos-PHAL-plugin-home)
+(its `SPEC.md`, draft 0.1), which is the reference implementation. Its
+brand plugins cover Home Assistant, openHAB, Homey, Hubitat,
+Zigbee2MQTT, Philips Hue, IKEA DIRIGERA, Shelly and LK IHC. Where the
+two differ, the plugin is the one to change:
+
+| `ovos-PHAL-plugin-home` today | HOME-1 |
+|-------------------------------|--------|
+| `error` is an object, `{code, message}` | `error` is the code and `reason` the sentence, as in SCHEDULER-1 §4 (§4.1) |
+| the code `error` for its own failures | `internal` (§4.1) |
+| a target that fits no device: empty `results`, no `error` | `error: "no_match"` (§5.3) |
+| `contract` is the string `"0.1"` | the integer `1` (§4.2) |
+| `ovos.home.find` uses only a `site_id` in `data` | falls back to the site of the session (§4.3) |
+| `ovos.home.site.get` answers `""` for no room | `null` (§4.2) |
+| no `humidifier`, `media_player` or `camera` kind | §2.4 |
+| `ovos.home.get` also carries `people` and `sites`, and there are `person.arrived` and `person.left` events | not specified; a consumer ignores them |
+| `ovos.home.panel.*` topics for its control-panel page | not specified |
+
+#### Predecessors
+
+No topic is renamed, so HOME-1 is class 1. Two earlier designs covered
+the same ground:
+
+- **`ovos-PHAL-plugin-homeassistant`** (archived) speaks
+  `ovos.phal.plugin.homeassistant.*` for one platform. HOME-1 runs next
+  to it. The topics that have a counterpart:
+
+  | Predecessor topic | HOME-1 |
+  |-------------------|--------|
+  | `ovos.phal.plugin.homeassistant.get.devices` | `ovos.home.get` |
+  | `ovos.phal.plugin.homeassistant.get.device` | `ovos.home.device.get` |
+  | `ovos.phal.plugin.homeassistant.device.turn_on` / `.turn_off` | `ovos.home.set` with `on` |
+  | `ovos.phal.plugin.homeassistant.set.light.brightness` / `.set.light.color` | `ovos.home.set` with `brightness` (0–100 %, where the predecessor takes 0–255) / `color` |
+  | `ovos.phal.plugin.homeassistant.increase.light.brightness` / `.decrease.light.brightness` | `ovos.home.set` with `change` |
+  | `ovos.phal.plugin.homeassistant.device.state.updated` | `ovos.home.changed` |
+  | `ovos.phal.plugin.homeassistant.assist.intent` | none (HOME-1 §1) |
+
+- **`ovos-PHAL-plugin-commonIOT`** (OVOSHatchery, unfinished) has
+  scanner plugins in the entry-point group `ovos.plugin.iot`. Its
+  `ovos.iot.*` topics were sketched and never subscribed. A scanner is a
+  brand without a hub (HOME-1 §8.3), and its device types map like this:
+
+  | commonIOT device type | HOME-1 `kind` |
+  |-----------------------|---------------|
+  | `sensor` | `sensor` |
+  | `plug` | `outlet` |
+  | `switch` | `switch` |
+  | `bulb`, `bulbRGB`, `bulbRGBW` | `light`, with `color` and `color_temp` as capabilities |
+  | `heater`, `ac` | `climate` |
+  | `vent` | `fan` |
+  | `humidifier` | `humidifier` |
+  | `vacuum` | `vacuum` |
+  | `tv`, `radio`, `media_player` | `media_player` |
+  | `camera` | `camera` |

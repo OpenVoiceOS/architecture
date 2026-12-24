@@ -101,3 +101,8 @@ open a PR adding it.
 | **Misfire** | An occurrence whose fire happens after the due instant plus the grace period, or not at all ([SCHEDULER-1 §2](scheduler-1.md)). |
 | **Replay** | The scheduler's evaluation of every stored schedule after it starts ([SCHEDULER-1 §2](scheduler-1.md)). |
 | **Ephemeral (schedule)** | A schedule that is never persisted and does not survive a scheduler restart ([SCHEDULER-1 §2](scheduler-1.md)). |
+| **Home manager** | The one component that holds the home, loads the brands and answers `ovos.home.*` ([HOME-1 §2.1](home-1.md)). |
+| **Brand** | A plugin that knows one kind of smart-home hub or device and reports the home it sees to the home manager ([HOME-1 §2.1, §8](home-1.md)). |
+| **Device kind** | What a device is, for grouping (`light`, `blind`, `sensor`, …); never used to decide what it can do ([HOME-1 §2.4](home-1.md)). |
+| **Capability (home)** | One thing a device can do or measure, with one state field and one unit ([HOME-1 §3](home-1.md)). |
+| **Site (home)** | The `site_id` of a session, which the home manager maps to a room ([HOME-1 §2.5](home-1.md)). |

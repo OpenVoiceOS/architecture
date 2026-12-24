@@ -29,6 +29,28 @@ specifications.
   narrower window, or keep one part of the mechanism. A record that states
   no window takes the one cycle.
 
+## OVOS-HOME-1 — Smart Home Bus Contract
+
+### 1
+
+- New. Specifies the home as one model on the bus, whatever makes of
+  device it is built from: rooms, devices (`kind`, `capabilities`,
+  `state`), scenes, and the room each `site_id` stands in (§2), with
+  one state field and one unit for each capability (§3). One home
+  manager answers `ovos.home.get`, `.device.get`, `.room.get`,
+  `.site.get` and `.find`, which returns candidates instead of
+  guessing (§4). `ovos.home.set` takes devices, rooms or everything,
+  narrowed by kind, with absolute or relative values, and answers for
+  each device; `ovos.home.scene.activate` activates a scene (§5).
+  `ovos.home.changed`, `.updated` and `.event` are emitted by the
+  manager, which also decides which events are said aloud (§6). Names,
+  rooms, sites and brands are administered over the bus (§7). Brands
+  are plugins behind the manager, and §8 states what each side does.
+  The topics fall into read, control and admin groups for layer-2
+  systems (§9). Locks, alarm systems, gates and garage doors cannot be
+  controlled through it (§1.1). The class is 1: every topic is new, and
+  no existing topic changes.
+
 ## OVOS-SCHEDULER-1 — Scheduled Events
 
 ### 1
