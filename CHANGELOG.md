@@ -475,6 +475,9 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
+- §3.4 — a layer-2 system reads and writes `session` and the other keys
+  of `context`, not only the session fields that it owns
+  (OVOS-BRIDGE-1 §4.1).
 - §2.1.1 — the topic convention made the single authoritative rule
   every topic-defining specification inherits: a `:` in a topic marks
   a **dispatch-shaped** topic assembled from identifiers (canonical
@@ -1231,6 +1234,15 @@ version 2: its `{{ … }}` sequences become substitution points, and its
 
 ### 2
 
+- §3.2, §3.4.1, §4.1, §6 — a layer-2 system MAY change the session and
+  any other key of `Message.context` of an inbound Message at the bridge
+  boundary, a field that the client declares included. The outbound
+  session carries the change back. §3.2 allowed one exception to the
+  unchanged relay, the `session_id` translation, against the policy
+  mutation of §4.1, the `source` of §3.1 and the `site_id` of §3.3. §4.1
+  called the overwrite of a client-owned field a violation of
+  OVOS-SESSION-2 §2, which places trust and authorization in layer 2.
+  Backwards compatible: a bridge that changes nothing stays conformant.
 - §3.2 — the `session_id` NAT, where a bridge performs it, is
   **total**: the bridge MUST map every inbound `session_id` to a
   hub-side identifier, including the reserved `"default"` and the
