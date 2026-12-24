@@ -573,7 +573,7 @@ Media stop is one subscriber to the OVOS-STOP-1 cascade. When the stop
 pipeline dispatches to the media player's `…:stop` (the player being an
 active handler) or broadcasts a global stop, the player **MUST** transition
 now-playing to `STOPPED` (§3.1) and **MUST** scope the effect to the
-inbound `session_id` (OVOS-STOP-1 §6). A global stop **MUST NOT** stop
+inbound `session_id` (OVOS-STOP-1 §4.3, §5.3). A global stop **MUST NOT** stop
 another session's playback.
 
 ---
