@@ -746,3 +746,68 @@ predecessor for the Qt shell's notification popups.
   fan-in) with a tighter normative core — source-stamping and
   session-preservation requirements — than current implementations
   provide.
+
+### 5.9 IoT devices (IOT-1)
+
+No shipped component speaks `ovos.iot.device.list`, `.get` or `.command`.
+Three implementations cover the same ground, and each supplies part of the
+design.
+
+**[`ovos-PHAL-plugin-commonIOT`](https://github.com/OVOSHatchery/ovos-PHAL-plugin-commonIOT)**
+(OVOSHatchery, unfinished) supplies the structure. Scanner plugins in the
+entry-point group `ovos.plugin.iot` hand device objects to one manager
+through "new device" and "lost device" callbacks. Each device class has a
+type and inherits the capabilities of its parent. Its scanners are
+[kasa](https://github.com/OVOSHatchery/ovos-iot-plugin-kasa),
+[lan](https://github.com/OVOSHatchery/ovos-iot-plugin-lan) and
+[bluetooth](https://github.com/OVOSHatchery/ovos-iot-plugin-bluetooth).
+
+| commonIOT | IOT-1 |
+|-----------|-------|
+| `IOTScannerPlugin`, with `scan()` and a 30 second limit | a native device provider (§5) |
+| `ovos.iot.get.devices`, `ovos.iot.get.device`, subscribed in an early revision and removed since | `ovos.iot.device.list`, `ovos.iot.device.get` |
+| `ovos.iot.device.turn_on`, `.turn_off`, subscribed in the same revision and removed since | `ovos.iot.device.command` |
+| `ovos.iot.call.function`, removed when the capabilities arrived | none: the set of capabilities is closed (§3.1) |
+| `aliases`, a table from an address to a name, given to a scanner | names from the deployer (§5.3) |
+| `area`, with no defined format | `site_id` (§2.5) |
+| `mappings`, device ids with an equal `host` | `same_as` (§2.7) |
+| `bulbRGB`, `bulbRGBW` types | `bulb` with `change_color` |
+| `REPORT_STATUS`, `REPORT_COLOR`, `REPORT_BRIGHTNESS` capabilities | the field is in `state`, and the plugin answers questions about it (§6.1) |
+| `STOP_PLAYBACK` | `stop`, for every device that moves or works (§3.1) |
+| `BLINK_LIGHT`, `BEACON_LIGHT`, `GET_PICTURE` | not specified |
+
+**[`ovos-PHAL-plugin-home`](https://github.com/emkay-voice/ovos-PHAL-plugin-home)**
+(outside the OpenVoiceOS organization) has the most platforms, with providers for Home Assistant, openHAB, Homey, Hubitat,
+Zigbee2MQTT, Philips Hue, IKEA DIRIGERA, Shelly and LK IHC. It speaks
+`ovos.home.*`:
+
+| `ovos-PHAL-plugin-home` | IOT-1 |
+|-------------------------|-------|
+| brand | device provider |
+| `kind` | `device_type` |
+| `room`, and a table from `site_id` to room | `site_id` on the device (§2.5) |
+| `ovos.home.get`, `.device.get`, `.room.get` | `ovos.iot.device.list`, `.get` |
+| `aliases` of a room | `site_aliases` (§2.5) |
+| `ovos.home.find` | the pipeline plugin's work (§6, §7) |
+| `ovos.home.set` with `set` | `ovos.iot.device.command` with `value` |
+| `ovos.home.set` with `change` | `ovos.iot.device.command` with `change` |
+| `mode`, `heating`, `transition_ms`, and the `min` and `max` of a capability | not specified |
+| `button.pressed` events, `air_purifier`, `plant` and `weather` devices | not specified |
+| `needs_internet` and `hosts` of a brand | not specified |
+| `ovos.home.scene.activate` | `turn_on` on a `scene` device |
+| `ovos.home.changed`, `.updated` | `ovos.iot.device.changed`, `.found`, `.lost` |
+| `ovos.home.event`, and the rules for saying one aloud | not specified |
+| names, rooms, sites, pairing and the control panel over the bus | not specified (§1) |
+
+**`ovos-PHAL-plugin-homeassistant`** (archived) speaks
+`ovos.phal.plugin.homeassistant.*` for one platform:
+
+| Predecessor topic | IOT-1 |
+|-------------------|-------|
+| `.get.devices`, `.get.device` | `ovos.iot.device.list`, `.get` |
+| `.device.turn_on`, `.device.turn_off` | `ovos.iot.device.command` |
+| `.set.light.brightness` (0 to 255), `.set.light.color` | `ovos.iot.device.command` with `change_brightness` (0 to 100) or `change_color` |
+| `.increase.light.brightness`, `.decrease.light.brightness` | `ovos.iot.device.command` with `change_brightness` and `change` |
+| `.device.state.updated` | `ovos.iot.device.changed` |
+| `.call.supported.function` | none: the set of capabilities is closed (§3.1) |
+| `.assist.intent` | none |

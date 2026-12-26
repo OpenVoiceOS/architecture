@@ -101,3 +101,8 @@ open a PR adding it.
 | **Misfire** | An occurrence whose fire happens after the due instant plus the grace period, or not at all ([SCHEDULER-1 §2](scheduler-1.md)). |
 | **Replay** | The scheduler's evaluation of every stored schedule after it starts ([SCHEDULER-1 §2](scheduler-1.md)). |
 | **Ephemeral (schedule)** | A schedule that is never persisted and does not survive a scheduler restart ([SCHEDULER-1 §2](scheduler-1.md)). |
+| **Device manager** | The one component that loads the device providers, holds the devices and answers `ovos.iot.*` ([IOT-1 §2.1](iot-1.md)). |
+| **Device provider** | A plugin that finds devices and supplies a proxy for each one, from a platform or by itself ([IOT-1 §5](iot-1.md)). |
+| **Device type** | What a device is (`bulb`, `sensor`, …); never used to decide what it can do ([IOT-1 §2.4](iot-1.md)). |
+| **Capability (device)** | One action a device accepts, with a fixed name and a fixed type of value ([IOT-1 §3.1](iot-1.md)). |
+| **Standard name (device, place)** | An identifier for a common place or device, such as `kitchen`, whose words every device-control pipeline plugin has in each of its languages ([IOT-1 §7](iot-1.md)). |

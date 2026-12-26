@@ -139,6 +139,12 @@ The **Version** column carries the specification's compatibility class
 |----|----------|---------|--------|
 | OVOS-OCP-1 | [Common Playback: the Virtual Media Player](ocp-1.md) | 2 | Draft |
 
+### Device stack — the devices an assistant reads and controls
+
+| ID | Document | Version | Status |
+|----|----------|---------|--------|
+| OVOS-IOT-1 | [IoT Device Specification](iot-1.md) | 1 | Draft |
+
 ### Scheduling stack — timed and recurring events
 
 | ID | Document | Version | Status |
