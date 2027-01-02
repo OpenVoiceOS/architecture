@@ -399,6 +399,7 @@ has mouth shapes for it, the audio output service **SHOULD** emit:
 |-------|------|----------|---------|
 | `visemes` | array of `[code, end_offset]` pairs | yes | The mouth shapes of the item, in order. `code` is a viseme code (below). `end_offset` is the number of seconds from the item's playback start at which that shape ends; each shape shows from the previous pair's `end_offset` (or `0`) until its own, and offsets never decrease. |
 | `start` | number, Unix seconds | no | The service's clock time when the item began playback. Meaningful to a renderer only when its clock agrees with the service's. |
+| `phonemes` | array of `[sound, end_offset]` pairs | no | The sounds of the item, in order, as IPA. Each sound is heard from the previous pair's `end_offset` (or `0`) until its own, and offsets never decrease. Stress, length and other marks stay with the sound they belong to (`"ˈœː"`), and `""` is a pause. The last `end_offset` equals the last one in `visemes`. |
 
 The signal is emitted once per spoken item, not once per playback
 session (§5.1). A synthesiser that cannot produce mouth shapes
@@ -419,6 +420,25 @@ The viseme code set:
 | `"6"` | small round | `ao`, `oy` |
 
 A renderer **SHOULD** treat a code outside this set as `"4"`.
+
+The seven codes group many sounds together: `iy` shares the half-open
+mouth with the consonants, and `sh` and `th` are drawn like `t`. A
+renderer that can show more mouths needs the sounds themselves, and
+only the renderer knows which of them it can show apart. So the service
+**MAY** add `phonemes` when its synthesiser reports which sounds it made
+and how long each lasted. IPA names a sound the same way in every
+language, so no second code set is needed.
+
+- A service that sends `phonemes` **MUST** send `visemes` too, so a
+  renderer that knows only the codes works as before.
+- `phonemes` carries the sounds' own timing. `visemes` **MAY** be timed
+  for a mouth already, for example starting a shape a little before its
+  sound or holding a short one long enough to be seen.
+- A renderer **MAY** choose its own mouth shapes and its own timing from
+  `phonemes`. For a sound it does not know, it **SHOULD** show the code
+  that `visemes` gives for that time.
+- A synthesiser that reports its sounds in another alphabet (ARPAbet,
+  for example) converts them to IPA, or the service omits `phonemes`.
 
 ---
 
@@ -505,7 +525,9 @@ obligation on receiving a stop signal is the sequence above.
 
 ### An audio output service **MAY**:
 
-- scope stop responses to the `context.session.session_id` in the stop signal (§6).
+- scope stop responses to the `context.session.session_id` in the stop signal (§6);
+- add the sounds of a spoken item as `phonemes` beside its `visemes`
+  (§5.4).
 
 ---
 

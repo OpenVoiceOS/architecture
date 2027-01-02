@@ -99,6 +99,16 @@ specifications.
 
 ### 2
 
+- §5.4 — `ovos.audio.output.visemes` gains an optional `phonemes`
+  field: the item's sounds as IPA, in `[sound, end_offset]` pairs on
+  the sounds' own timing. A service MAY send it when its synthesiser
+  reports its sounds and their lengths, and MUST send `visemes` with
+  it. A renderer MAY choose its own mouths and timing from the sounds,
+  and SHOULD fall back to the code in `visemes` for a sound it does not
+  know. §8 gains the MAY. The class stays 2: the field is new and
+  optional, and a renderer that ignores it sees the same payload as
+  before.
+
 - §5.4 (new) — `ovos.audio.output.visemes`, the mouth shapes for a
   spoken item, emitted when the item begins playback: `visemes`, a
   list of `[code, end_offset]` pairs with offsets in seconds from the
