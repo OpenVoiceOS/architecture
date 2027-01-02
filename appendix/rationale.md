@@ -703,6 +703,57 @@ completes. The `listen` flag is honoured after all audio for the
 originating utterance has played, regardless of how many internal
 segments were used.
 
+**Named visemes, and where they come from (AUDIO-1 §5.4).** The seven
+codes are the viseme groups of Jeffers and Barley, as Mycroft drew
+them: they give `iy` the same mouth as `aa`, and `th`, `sh` and `s`
+the mouth of `t`. Screen faces can show those apart, and the common
+sets agree on which ones. MPEG-4 facial animation (ISO/IEC 14496-2)
+defines fourteen visemes for the phoneme groups common to European
+languages; Oculus Lipsync adds silence to them for fifteen, and
+Microsoft's Azure speech service uses twenty-two for the same groups
+with the diphthongs apart. Animators use Preston Blair's set (MBP, FV,
+L, E, AI, O, U, WQ and rest). The thirteen names follow these: every
+group where the sets agree is a name, `DD` and `nn` are one mouth (the
+tongue tip is up behind the teeth in both, and the lips look the same),
+and the vowels are split by what shows, the opening and the rounding.
+
+The names describe the mouth, not the sound, so that they read the
+same in every language. A service chooses the name from the sound's
+distinctive features (PanPhon's table, for example, through
+phonematcher): rounding and height for vowels, and for consonants
+whether the lips close, meet the teeth or round, and where the tongue
+blade is. A list of symbols misses allophones and diacritics (`ð̞`,
+`ɐ̯`, `tʰ`); the features do not. Lip shapes are only part of visual
+speech, and research has moved to motion between shapes (dynamic
+visemes) and to separate jaw and lip action, which a renderer can
+still do on top of the names by easing between them. Phoneme-to-viseme
+maps also differ by speaker and task, so the set is kept small and a
+renderer may draw fewer mouths: it falls back to the codes.
+
+Sources:
+
+- Jeffers, J. and Barley, M. (1971). *Speechreading (Lipreading)*.
+  Charles C. Thomas.
+- ISO/IEC 14496-2, *Coding of audio-visual objects — Part 2: Visual*,
+  facial animation parameters: the viseme table.
+- Meta. *Oculus Lipsync: Viseme Reference* (archived).
+  https://developers.meta.com/horizon/documentation/unity/audio-ovrlipsync-viseme-reference/
+- Microsoft. *Get facial position with viseme* (Azure AI Speech).
+  https://learn.microsoft.com/azure/ai-services/speech-service/how-to-speech-synthesis-viseme
+- Blair, P. (1947). *Advanced Animation*. Walter T. Foster.
+- Taylor, S. L., Mahler, M., Theobald, B.-J. and Matthews, I. (2012).
+  Dynamic units of visual speech. *Proceedings of the ACM
+  SIGGRAPH/Eurographics Symposium on Computer Animation*, 275–284.
+- Edwards, P., Landreth, C., Fiume, E. and Singh, K. (2016). JALI: an
+  animator-centric viseme model for expressive lip synchronization.
+  *ACM Transactions on Graphics* 35(4), 127.
+- Bear, H. L. and Harvey, R. (2017). Phoneme-to-viseme mappings: the
+  good, the bad, and the ugly. *Speech Communication* 95, 40–67.
+- Mortensen, D. R., Littell, P., Bharadwaj, A., Goyal, K., Dyer, C. and
+  Levin, L. (2016). PanPhon: a resource for mapping IPA segments to
+  articulatory feature vectors. *Proceedings of COLING 2016*,
+  3475–3484.
+
 ### 4.10 Stop pipeline plugin (STOP-1)
 
 The most common reader question on first encountering STOP-1 is

@@ -99,6 +99,18 @@ specifications.
 
 ### 2
 
+- §5.4 — `ovos.audio.output.visemes` gains an optional `viseme_names`
+  field: the item's mouth shapes as named visemes, in `[name,
+  end_offset]` pairs timed like `visemes`. The section defines thirteen
+  names (`rest`, `closed`, `lip_teeth`, `tongue`, `pushed`, `teeth`,
+  `tongue_up`, `relaxed`, `wide`, `mid`, `open`, `round`,
+  `small_round`), each with a code from the seven. A service MAY send
+  the names, MUST send `visemes` with them, and SHOULD choose a name
+  from the sound's features. A renderer MAY draw the names and SHOULD
+  draw the code for a name it does not know. §8 gains the MAY. The
+  class stays 2: the field is new and optional, and a renderer that
+  ignores it sees the same payload as before.
+
 - §5.4 (new) — `ovos.audio.output.visemes`, the mouth shapes for a
   spoken item, emitted when the item begins playback: `visemes`, a
   list of `[code, end_offset]` pairs with offsets in seconds from the

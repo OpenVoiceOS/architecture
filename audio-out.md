@@ -399,6 +399,7 @@ has mouth shapes for it, the audio output service **SHOULD** emit:
 |-------|------|----------|---------|
 | `visemes` | array of `[code, end_offset]` pairs | yes | The mouth shapes of the item, in order. `code` is a viseme code (below). `end_offset` is the number of seconds from the item's playback start at which that shape ends; each shape shows from the previous pair's `end_offset` (or `0`) until its own, and offsets never decrease. |
 | `start` | number, Unix seconds | no | The service's clock time when the item began playback. Meaningful to a renderer only when its clock agrees with the service's. |
+| `viseme_names` | array of `[name, end_offset]` pairs | no | The same mouth shapes as named visemes (below), in order, with `end_offset` as in `visemes`. The last `end_offset` equals the last one in `visemes`. |
 
 The signal is emitted once per spoken item, not once per playback
 session (§5.1). A synthesiser that cannot produce mouth shapes
@@ -419,6 +420,47 @@ The viseme code set:
 | `"6"` | small round | `ao`, `oy` |
 
 A renderer **SHOULD** treat a code outside this set as `"4"`.
+
+The seven codes group many sounds together: `iy` shares a mouth with
+`aa`, and `th`, `sh` and `s` are drawn like `t`. A face that can show
+more mouths needs finer visemes, so the service **MAY** add
+`viseme_names`, from the set of named visemes:
+
+| Name | Mouth shape | Sounds, for example (IPA) | Code |
+|------|-------------|---------------------------|------|
+| `rest` | closed, at rest | pause | `"4"` |
+| `closed` | lips pressed together | p b m | `"4"` |
+| `lip_teeth` | lower lip to upper teeth | f v ʋ | `"5"` |
+| `tongue` | tongue between the teeth | θ ð | `"3"` |
+| `pushed` | lips rounded and pushed forward, teeth close | ʃ ʒ tʃ dʒ ɕ | `"3"` |
+| `teeth` | teeth together, lips a little apart | s z | `"3"` |
+| `tongue_up` | tongue tip up behind the upper teeth | t d n l r | `"3"` |
+| `relaxed` | a little open | k g ŋ h x ʁ | `"3"` |
+| `wide` | lips spread, a narrow opening | i ɪ e j | `"3"` |
+| `mid` | half open | ɛ ə ʌ | `"0"` |
+| `open` | open wide | a ɑ æ | `"0"` |
+| `round` | lips rounded | o ɔ ø œ | `"2"` |
+| `small_round` | lips small, round and pushed forward | u ʊ y w | `"6"` |
+
+- A service that sends `viseme_names` **MUST** send `visemes` too, so a
+  renderer that knows only the codes works as before. It **MAY** take
+  each code from the last column.
+- The service chooses the name for each sound and times it, as it does
+  the codes. It **SHOULD** choose it from the sound's features (lip
+  rounding, tongue height, the place of the lips, teeth and tongue
+  blade) rather than from a list of symbols, so that allophones and
+  sounds with diacritics get the mouth of what they are.
+- A renderer **MAY** draw the named visemes instead of the codes. For a
+  name it does not know, it **SHOULD** draw the code that `visemes`
+  gives for that time. Later versions may add names.
+
+The names follow the fifteen visemes of MPEG-4 facial animation as
+used by Oculus Lipsync (`sil`, `PP`, `FF`, `TH`, `CH`, `SS`, `DD`,
+`nn`, `kk`, `ih`, `E`, `aa`, `oh`, `ou`, `RR`), with `DD` and `nn` as
+one mouth and `RR` with `small_round`, and the animator's set of
+Preston Blair (`MBP`, `FV`, `L`, `E`, `AI`, `O`, `U`/`WQ`, rest). The
+seven codes are those of Jeffers and Barley's viseme groups. See
+`appendix/rationale.md` for the sources.
 
 ---
 
@@ -505,7 +547,9 @@ obligation on receiving a stop signal is the sequence above.
 
 ### An audio output service **MAY**:
 
-- scope stop responses to the `context.session.session_id` in the stop signal (§6).
+- scope stop responses to the `context.session.session_id` in the stop signal (§6);
+- add the named visemes of a spoken item as `viseme_names` beside its
+  `visemes` (§5.4).
 
 ---
 
